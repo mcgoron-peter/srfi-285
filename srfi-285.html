@@ -1046,7 +1046,7 @@ information.</p>
 <p>If not given, <var>fold</var> defaults to 0.</p>
 
 <p>
-  Constructs a timezone object with the corresponding fields.
+  Constructs a timestamp object with the corresponding fields.
   For information about <var>fold</var>, see
   <a href="#timestamp-fold"><code>timestamp-fold</code></a>.
 </p>
@@ -1595,7 +1595,8 @@ to the <a href="#tz-timezone"><code>tz-timezone</code></a> procedure, in an unsp
 
 <p>
   An implementation should consult the environment variable
-  <code>TZPATH</code> for the location of the timezone database.
+  <code>TZPATH</code> and <code>TZDIR</code> for the location of the
+  timezone database.
 </p>
 
 <h3 id="time-deltas">Time-deltas</h3>
@@ -1696,7 +1697,7 @@ yielding a time-delta of equivalent magnitude but opposite direction.</p>
                          <var>time-delta</var>)</code>
 </div>
 
-<p>It is an error if <var>time-delta</var> is has
+<p>It is an error if <var>time-delta</var> has
 hours, minutes, or seconds components.</p>
 
 <p>Calculate the date that results from adding the <var>time-delta</var> to
