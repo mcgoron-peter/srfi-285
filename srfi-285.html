@@ -495,13 +495,18 @@ days from an epoch and applying their own calendar system’s arithmetic
 to it, with a constructor which uses one of the procedures to convert
 a count of days to a date object.</p>
 
-<p>In principle there is no reason for the range of dates supported by an
-implementation to be limited at all: a simple count of days can fit in
-a bignum. Implementations should support a practically unlimited range
-of dates. However, implementations must support all dates within the
-current Julian period (4713 BC to AD 3267 inclusive). Assuming a rata
-die-based representation, this requires at least a 22 bit signed integer
-to represent the count of days.</p>
+<p>In principle there is no reason for the range of dates supported
+by an implementation to be limited at all: a simple count of days can
+fit in a bignum. Implementations should support a practically unlimited
+range of dates. However, implementations must support all dates within
+the current Julian period (4713 BC to AD 3267 inclusive). Assuming a
+rata die-based representation, this requires at least a 23 bit (22 +
+1 sign bit) signed integer to represent the count of days.</p>
+
+<p>
+  If an implementation cannot represent a date, it must signal an
+  error indicating an implementation restriction.
+</p>
 
 <p>A date object corresponds to a complete representation of calendar date
 in ISO 8601 (section 5.2.2.1 of <a href="#ISO8601-2019">ISO 8601:2019</a>). Accessors are also
