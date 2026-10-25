@@ -312,6 +312,36 @@ or February 31<sup>st</sup>.</p></li>
 <h2 id="specificiation">Specification</h2>
 <h3 id="initial-definitions">Initial definitions</h3>
 
+<h4 id="various-calendars-in-this-srfi">Various Calendars in this SRFI</h4>
+
+<p>
+  This SRFI refers at times to various calendar types.
+</p>
+
+<p>
+  When a calendar or timescale is used <dfn>proleptically</dfn>, that
+  calendar or timescale is used before it was first adopted.
+</p>
+
+<p>The <dfn>Rata Die</dfn> is a simple count of days beginning from a standard epoch
+of January 1<sup>st</sup> in the year AD 1 of the proleptic Gregorian calendar,
+which is Rata Die 1. This is the ‘fixed’ type used consistently as a lingua franca
+between calendar systems by <a href="#ReingoldAndDershowitz"
+>Reingold and Dershowitz</a>.</p>
+
+<p>
+  The Gregorian calendar is used here for both its proleptic and its
+  current era, and indeed for any potential future era in which the
+  Gregorian calendar is superseded.
+</p>
+
+<p>
+  The <dfn>Modified Julian Day</dfn> is a simple count of days beginning
+  from a standard epoch of November 17<sup>th</sup>, 1858 in the Gregorian calendar,
+  which is Modified Julian Day 0.
+</p>
+
+
 <h4 id="tai">TAI</h4>
 
 <p>This SRFI’s specification makes use of a <dfn>TAI</dfn> (<dfn>International Atomic
@@ -335,7 +365,7 @@ an identical time value to their initial input.</p>
 <div class="boxed">
 <p><span class="boxed-tag">Note</span>:
   The difference between TAI and UTC was not fixed prior to 1972, and
-  there is no computable relationship between the two, although there is
+  was not always a discrete number of seconds.
   some historical data available <a href="#histutc">[RS/PC n.d.]</a>.
   Most computer timekeeping takes <dfn>UTC</dfn> to be a
   timescale where TAI&minus;UTC is proleptically assumed to be 10 for
@@ -344,20 +374,23 @@ an identical time value to their initial input.</p>
 
 <h4 id="announcement-and-addition-of-leap-seconds-and-changes-to-time-zone-rules">Announcement and addition of leap seconds and changes to time zone rules</h4>
 
-<p>Every time a leap second
-[<a href="#bulletinc">Bizouard 2026</a>]
-is added or the rules for time zones change,
-the correspondence between TAI and UTC, and between UTC and local time
-in a particular location, is changed.</p>
+<p>
+  The BIPM has abolished leap seconds [<a href="res5">BIPM 2026</a>],
+  so there will be no more discrete changes to the UTC timescale. Each
+  implementation must calculate the difference between TAI and UTC
+  correctly for times up to the last leap second in 2017.
+</p>
 
-<p>In order to handle changes in the leap second set and in time zone
-rules, implementations should use the time zone database provided by the
-operating system where possible. The method by which time zone database
-information is found is implementation-specified. Furthermore, in case
-of a long-running program, they should reload the database at least
-once every 24 hours in order to pick up any upgrades, and should use the
-reloaded version for all subsequent conversions between TAI and UTC or
-UTC-derived time zones, including for objects created before the reload.</p>
+<p>
+  In order to handle changes in time zone rules, implementations should
+  use the time zone database provided by the operating system where
+  possible. The method by which time zone database information is found
+  is implementation-specified. Furthermore, in case of a long-running
+  program, they should reload the database at least once every 24 hours
+  in order to pick up any upgrades, and should use the reloaded version
+  for all subsequent conversions between TAI and UTC or UTC-derived time
+  zones, including for objects created before the reload.
+</p>
 
 <p>
   On most Linux systems, the timezone database is stored in
@@ -370,30 +403,6 @@ time zones and leap seconds.
 The leap seconds list can be obtained from the IERS [<a href="#leap-seconds-list">IERS 2026</a>]
 and the <code>zoneinfo</code> database can be obtained from the
 IETF [<a href="#tzdb">IETF 2026</a>].
-</p>
-
-<h4 id="various-calendars-in-this-srfi">Various Calendars in this SRFI</h4>
-
-<p>
-  This SRFI refers at times to various calendar types.
-</p>
-
-<p>The <dfn>Rata Die</dfn> is a simple count of days beginning from a standard epoch
-of January 1<sup>st</sup> in the year AD 1 of the proleptic Gregorian calendar,
-which is Rata Die 1. This is the ‘fixed’ type used consistently as a lingua franca
-between calendar systems by <a href="#ReingoldAndDershowitz"
->Reingold and Dershowitz</a>.</p>
-
-<p>
-  The Gregorian calendar is used here for both its proleptic and its
-  current era, and indeed for any potential future era in which the
-  Gregorian calendar is superseded.
-</p>
-
-<p>
-  The <dfn>Modified Julian Day</dfn> is a simple count of days beginning
-  from a standard epoch of November 17<sup>th</sup>, 1858 in the Gregorian calendar,
-  which is Modified Julian Day 0.
 </p>
 
 <h4 id="argument-conventions">Argument conventions</h4>
@@ -596,7 +605,7 @@ No inverse of this or any other ISO 8601 formatting procedure
 is provided, because in practice the complete ISO 8601 specification
 offers very many possible formatting variants and usually only a subset
 or profile of these is used in any specific protocol. Future SRFIs,
-or non-SRFI libraries, should provide parsers for these profiles.</p></div>
+or non-SRFI libraries, could provide parsers for these profiles.</p></div>
 
 <!--
 <h3><code>(date-weekday DATE)</code> — procedure</h3>
@@ -1868,6 +1877,11 @@ Shinn and Wolfgang Corcoran-Mathe.</p>
 <h2 id="bibliography">Bibliography</h2>
 
 <ol>
+<li id="res5">Bureau international des poids et mesures (BIPM). 2026. Resolution
+  5 of the 28<sup>th</sup> CGPM.
+  Retrieved from <a href="https://www.bipm.org/en/cgpm-2026/resolution-5"
+  >https://www.bipm.org/en/cgpm-2026/resolution-5</a> on October 25<sup>th</sup>, 2026.
+</li>
 <li id="bulletinc">Christian Bizouard. 2026. IERS Bulletin C: Contains announcements of the leap seconds in UTC.
     Retrieved from <a href="https://hpiers.obspm.fr/iers/bul/bulc/bulletinc.dat">https://hpiers.obspm.fr/iers/bul/bulc/bulletinc.dat</a> on September 5<sup>th</sup>, 2026.</li>
 <li id="leap-seconds-list">IERS. 2026. <code>leap-seconds.txt</code>. Retrieved from
