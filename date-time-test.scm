@@ -162,6 +162,70 @@
     (test-assert (date=? (make-date 2025 1 1) (moment-date (make-moment (make-date 2025 1 1) 1))))
     (test-equal 1 (moment-second-of-day (make-moment (make-date 2025 1 1) 1))))
 
+(test-group "moment->tai64n-bytevector"
+  (test-equal "1969-12-31 23:59:59.00000000 TAI"
+              #u8(#x3f #xff #xff #xff #xff #xff #xff #xff #x00 #x00 #x00 #x00)
+              (moment->tai64n-bytevector (make-moment (make-date 1969 12 31) 86399)))
+  (test-equal "1970-01-01 00:00:00.00000000 TAI"
+              #u8(#x40 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00)
+              (moment->tai64n-bytevector (make-moment (make-date 1970 01 01) 0)))
+  (test-equal "1992-06-02 08:07:09.123456789 TAI"
+              #u8(#x40 #x00 #x00 #x00 #x2a #x2b #x2c #x2D #x07 #x5B #xCD #x15)
+              (moment->tai64n-bytevector (make-moment (make-date 1992 06 02)
+                                               (+ (* 8 60 60)
+                                                  (* 7 60)
+                                                  #e9.123456789)))))
+
+(test-group "tai64n-bytevector->moment"
+  (test-assert "1969-12-31 23:59:59.00000000 TAI"
+               (moment=? (make-moment (make-date 1969 12 31) 86399)
+                         (tai64n-bytevector->moment
+                          #u8(#x3f #xff #xff #xff #xff #xff #xff #xff 0 0 0 0))))
+  (test-assert "1970-01-01 00:00:00.00000000 TAI"
+               (moment=? (make-moment (make-date 1970 01 01) 0)
+                         (tai64n-bytevector->moment
+                         #u8(#x40 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00))))
+  (test-assert "1992-06-02 08:07:09.12345678 TAI"
+               (moment=?
+                (make-moment (make-date 1992 06 02)
+                             (+ (* 8 60 60)
+                                (* 7 60)
+                                #e9.123456789))
+                (tai64n-bytevector->moment
+                 #u8(#x40 #x00 #x00 #x00 #x2a #x2b #x2c #x2D #x07 #x5B #xCD #x15)))))
+
+(test-group "moment->tai64n-string"
+  (test-equal "1969-12-31 23:59:59.00000000 TAI"
+              "3fffffffffffffff00000000"
+              (moment->tai64n-string (make-moment (make-date 1969 12 31) 86399)))
+  (test-equal "1970-01-01 00:00:00.00000000 TAI"
+              "400000000000000000000000"
+              (moment->tai64n-string (make-moment (make-date 1970 01 01) 0)))
+  (test-equal "1992-06-02 08:07:09.123456789 TAI"
+              "400000002a2b2c2d075bcd15"
+              (moment->tai64n-string (make-moment (make-date 1992 06 02)
+                                               (+ (* 8 60 60)
+                                                  (* 7 60)
+                                                  9
+                                                  #e0.123456789)))))
+
+(test-group "tai64n-string->moment"
+  (test-assert "1969-12-31 23:59:59.00000000 TAI"
+               (moment=? (make-moment (make-date 1969 12 31) 86399)
+                         (tai64n-string->moment
+                          "3fffffffffffffff00000000")))
+  (test-assert "1970-01-01 00:00:00.00000000 TAI"
+               (moment=? (make-moment (make-date 1970 01 01) 0)
+                         (tai64n-string->moment
+                          "400000000000000000000000")))
+  (test-assert "1992-06-02 08:07:09.123456789 TAI"
+               (moment=?
+                (make-moment (make-date 1992 06 02)
+                             (+ (* 8 60 60)
+                                (* 7 60)
+                                #e9.123456789))
+                (tai64n-string->moment "400000002a2b2c2d075bcd15"))))
+
 (test-group "Moment comparators"
     (test-assert (not (moment=? (make-moment (make-date 2024 1 1) 1) (make-moment (make-date 2025 1 1) 1))))
     (test-assert (not (moment=? (make-moment (make-date 2025 1 1) 2) (make-moment (make-date 2025 1 1) 1))))

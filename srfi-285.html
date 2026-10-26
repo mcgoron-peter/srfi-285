@@ -7,7 +7,7 @@ SPDX-License-Identifier: MIT
 -->
   <head>
     <meta charset="utf-8">
-    <title>SRFI 283: Dates and Times</title>
+    <title>SRFI 285: Dates and Times</title>
     <style>
             table {
               border: 1px solid;
@@ -127,7 +127,7 @@ SPDX-License-Identifier: MIT
         ><img class="srfi-logo"
               src="https://srfi.schemers.org/srfi-logo.svg"
               alt="SRFI surfboard logo"
-        /></a>283: Dates and Times</h1>
+        /></a>285: Dates and Times</h1>
 
 <p>by Peter McGoron (steward, corresponding author);<br>
 John Cowan (original design), Daphne Preston-Kendal (design and specification)
@@ -159,10 +159,17 @@ and Arvydas Silanskas (implementation)
 <h2 id="issues">Issues</h2>
 
 <ol>
-<li>Serialization to and from djb’s tai64n
+<li>
+  <p>
+    <del>Serialization to and from djb’s tai64n
 notation would be nice, but there are two conflicting specs. One page claims the epoch
 (<code>@400000000000000000000000</code>) is midnight in TAI on 1 January 1970;
-another claims it’s 00:00:10 in TAI on 1 January 1970.</li>
+another claims it’s 00:00:10 in TAI on 1 January 1970.</del>
+  </p>
+  <p>I believe this is a mis-reading of the <code>tai64n</code> program,
+     which makes a statement about an implementation requirement. These
+     procedures have been added.
+  </p>
 <li>The use of exact rationals for seconds in various situations makes the
     time formats general. Are there any performance issues related to this?</li>
 <li>What time zone interpretation should
@@ -999,7 +1006,6 @@ of the day in the TAI calendar which the given moment object represents.</p>
 <var>moment<sub>3</sub></var> …)</code><br>
 </div>
 
-
 <p>These procedures measure whether one moment is before, the same as, or
 after another. The <code>moment=?</code> procedure returns <code>#t</code> if the moment objects
 represent exactly the same date and second measurement in
@@ -1009,6 +1015,58 @@ the date measurement in <var>moment<sub>1</sub></var> is the same as the date me
 <var>moment<sub>2</sub></var> but the seconds measurement in <var>moment<sub>1</sub></var> is less than the
 seconds measurement in <var>moment<sub>2</sub></var>, and so on. The other procedures are defined in
 the usual way, accordingly, and are required to be transitive.</p>
+
+<div class="feature">
+<span class="category">(srfi 285 moment)<br>procedure</span>
+<code class="signature">(<a id="write-tai64n-bytevector" href="#write-tai64n-bytevector">write-tai64n-bytevector</a> <var>moment</var> [<var>output-port</var>])</code><br>
+<code class="signature">(<a id="read-tai64n-bytevector" href="#read-tai64n-bytevector">read-tai64n-bytevector</a> <var>moment</var> [<var>input-port</var>])</code><br>
+<code class="signature">(<a id="moment-to-tai64n-bytevector" href="#moment-to-tai64n-bytevector">moment-&gt;tai64n-bytevector</a> <var>moment</var>)</code><br>
+<code class="signature">(<a id="tai64n-bytevector-to-moment" href="#tai64n-bytevector-to-moment">tai64n-bytevector-&gt;moment</a> <var>bytevector</var>)</code><br>
+</div>
+
+<p><var>output-port</var> defaults to the current output port.
+   <var>input-port</var> defaults to the current input port.
+   It is an error if <var>bytevector</var> is not at least
+   12 bytes in length.
+</p>
+
+<p>
+  These procedures serialize/deserialize bytevectors into
+  tai64n notation. The tai64n binary format consists of:
+</p>
+
+<ol>
+  <li>An 8-byte big-endian number consisting of the number of whole seconds
+      since January 1<sup>st</sup>, 1970, 12:00:00 AM TAI, plus
+      2<sup>62</sup>, and</li>
+  <li>A 4-byte big-endian number consisting of the number of nanoseconds
+      after the whole second.
+</ol>
+
+<p>
+  The moment is rounded to the nearest nanosecond.
+</p>
+
+<div class="feature">
+<span class="category">(srfi 285 moment)<br>procedure</span>
+<code class="signature">(<a id="write-tai64n-string" href="#write-tai64n-string">write-tai64n-string</a> <var>moment</var> [<var>output-port</var>])</code><br>
+<code class="signature">(<a id="read-tai64n-string" href="#read-tai64n-string">read-tai64n-string</a> <var>moment</var> [<var>input-port</var>])</code><br>
+<code class="signature">(<a id="moment-to-tai64n-string" href="#moment-to-tai64n-string">moment-&gt;tai64n-string</a> <var>moment</var>)</code><br>
+<code class="signature">(<a id="tai64n-string-to-moment" href="#tai64n-string-to-moment">tai64n-string-&gt;moment</a> <var>string</var>)</code><br>
+</div>
+
+<p><var>output-port</var> defaults to the current output port.
+   <var>input-port</var> defaults to the current input port.
+   It is an error if <var>string</var> is not at least
+   24 characters in length.
+</p>
+
+<p>
+  These procedures serialize/deserialize string into tai64n ASCII
+  notation. The tai64n ASCII representation consists of the bytes of
+  the tai64n binary representation represented in lowercase ASCII
+  hexadecimal numbers.
+</p>
 
 <h3 id="timestamps">Timestamps</h3>
 
