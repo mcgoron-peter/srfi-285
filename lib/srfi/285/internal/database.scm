@@ -32,21 +32,6 @@
 (define unix-epoch-rd
   (date->rata-die (make-date 1970 1 1)))
 
-(define (timezone-earliest timezone)
-  (let*-values (((first) (vector-ref (timezone-utc-ranges timezone) 0))
-                ((utc) (time-range-end first))
-                ((ignored TAI-UTC) (leapsecond-info/utc utc))
-                ((days seconds) (floor/ (+ utc TAI-UTC) 86400)))
-    (make-moment (rata-die->date (+ days unix-epoch-rd)) seconds)))
-
-(define (timezone-latest timezone)
-  (let*-values (((ranges) (timezone-utc-ranges timezone))
-                ((range) (vector-ref ranges (- (vector-length ranges) 1)))
-                ((utc) (time-range-start range))
-                ((ignored TAI-UTC) (leapsecond-info/utc utc))
-                ((days seconds) (floor/ (+ utc TAI-UTC) 86400)))
-    (make-moment (rata-die->date (+ days unix-epoch-rd)) seconds)))
-
 (define utc-timezone
   (let ((range (vector (time-range #f #f (seconds-delta 0) #f "UTC"))))
     (lambda ()

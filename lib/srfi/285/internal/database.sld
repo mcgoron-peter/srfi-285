@@ -17,7 +17,6 @@
           (tzif-parser local-time)
           (tzif-parser utils))
   (export timezones timezone-names tz-timezone
-          timezone-earliest timezone-latest
           leapsecond-info/tai leapsecond-info/utc
           reload-timezone-data!
           tzrule tzrule?

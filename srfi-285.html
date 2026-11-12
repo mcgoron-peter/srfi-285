@@ -1639,53 +1639,6 @@ future timestamps.
 -->
 
 <div class="feature">
-<span class="category">(srfi 285 timezone)<br>procedure</span>
-<code class="signature">(<a id="timezone-earliest"
-                            href="#timezone-earliest">timezone-earliest</a>
-<var>timezone</var>)</code>
-</div>
-
-<p>
-  Returns the moment that is the earliest entry in the timezones
-  transition list. Moments prior to this are based off of projection
-  of the earliest entry, and may be less accurate due to a lack of
-  historical data.
-</p>
-
-<p>
-  If the timezone is definitionally accurate for all previous times
-  (for example, a fixed offset from UTC), then this procedure returns
-  <code>#f</code>.
-</p>
-
-<div class="feature">
-<span class="category">(srfi 285 timezone)<br>procedure</span>
-<code class="signature">(<a id="timezone-latest"
-                            href="#timezone-latest">timezone-latest</a>
-<var>timezone</var>)</code>
-</div>
-
-<p>
-  Returns the moment that is the latest entry in the timezones transition
-  list. Moments subsequent to this are based off of projection from
-  the latest entry and known regular timezone changes (such as daylight
-  savings time), and may not be accurate due to unpredictable changes
-  such as new laws.
-</p>
-
-<p>
-  If a timezone is a fixed offset from UTC, then the latest moment
-  is the expiry of the leap second table.
-</p>
-
-<p>
-  If the timezone is definitionally accurate for all subsequent times
-  (for example, a fixed offset from UTC when leap seconds have been
-  abolished), then this procedure returns
-  <code>#f</code>.
-</p>
-
-<div class="feature">
 <span class="category">(srfi 285 tzdb)<br>procedure</span>
 <code class="signature">(<a id="reload-timezone-data"
                             href="#reload-timezone-data"
