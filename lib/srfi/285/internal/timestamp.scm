@@ -31,10 +31,10 @@
         (error "timestamp-day called with invalid parameters" timestamp))
     (date-day (timestamp-date timestamp)))
 
-(define (timestamp-hms timestamp)
+(define (timestamp-clock-values timestamp)
     (unless (timestamp? timestamp)
-        (error "timestamp-hms called with invalid parameters" timestamp))
-    (clock-time-hms (timestamp-clock-time timestamp)))
+        (error "timestamp-clock-values called with invalid parameters" timestamp))
+    (clock-time-values (timestamp-clock-time timestamp)))
 
 (define (timestamp-hour timestamp)
     (unless (timestamp? timestamp)
@@ -51,16 +51,26 @@
         (error "timestamp-second called with invalid parameters" timestamp))
     (clock-time-second (timestamp-clock-time timestamp)))
 
+(define (timestamp-nanosecond timestamp)
+    (unless (timestamp? timestamp)
+        (error "timestamp-nanosecond called with invalid parameters" timestamp))
+    (clock-time-nanosecond (timestamp-clock-time timestamp)))
+
 (define make-timestamp
   (case-lambda
-    ((year month day hour minute second timezone)
+    ((timezone year month day hour minute second)
      (date+clock-time->timestamp (make-date year month day)
                                  (make-clock-time hour minute second)
                                  timezone
                                  0))
-    ((year month day hour minute second timezone fold)
+    ((timezone year month day hour minute second nanosecond)
      (date+clock-time->timestamp (make-date year month day)
-                                 (make-clock-time hour minute second)
+                                 (make-clock-time hour minute second nanosecond)
+                                 timezone
+                                 0))
+    ((timezone year month day hour minute second nanosecond fold)
+     (date+clock-time->timestamp (make-date year month day)
+                                 (make-clock-time hour minute second nanosecond)
                                  timezone
                                  fold))))
 
@@ -68,11 +78,16 @@
 
 ;; returns count of seconds (excluding leap) since 1970-01-01 in current timezone
 ;; used to find offset from timezone rules vector
-(define (timestamp->local-timepoint timestamp)
+(define (timestamp->local-timepoint+nanoseconds timestamp)
     (define days (- (date->rata-die (timestamp-date timestamp))
                     unix-epoch-rd))
-    (define-values (h m s) (timestamp-hms timestamp))
-    (+ (* days 86400) (* h 3600) (* m 60) s))
+    (define-values (h m s ns) (timestamp-clock-values timestamp))
+    (values (+ (* days 86400) (* h 3600) (* m 60) s)
+            ns))
+
+(define (timestamp->local-timepoint timestamp)
+  (let-values (((s _) (timestamp->local-timepoint+nanoseconds timestamp)))
+    s))
 
 ;; not all hours / minutes are valid during transition between DST
 ;; if fold is 1, also tests if there is possible time overlap
@@ -93,7 +108,7 @@
   (if (< (timestamp-second timestamp) 60)
       (ok)
       (let* ((timestamp (timestamp-in-utc timestamp))
-             (timepoint (floor (timestamp->local-timepoint timestamp))))
+             (timepoint (timestamp->local-timepoint timestamp)))
         (define-values (leap? offset) (leapsecond-info/utc timepoint))
         (if leap?
             (ok)
@@ -138,17 +153,15 @@ fold value for given local time in the given timezone"
         (error "moment->timestamp called with invalid parameters" moment tz))
     (let* ((date (moment-date moment))
            (seconds (moment-second-of-day moment))
+           (nanoseconds (moment-nanosecond moment))
            (days (- (date->rata-die date) unix-epoch-rd))
-           (timepoint (+ (* days 86400) seconds))
+           (timepoint-integer (+ (* days 86400) seconds))
            (leap?+offset (call-with-values
-                             (lambda () (leapsecond-info/tai timepoint))
+                             (lambda () (leapsecond-info/tai timepoint-integer))
                              cons))
            (leap? (car leap?+offset))
            (offset (cdr leap?+offset))
            (seconds (- seconds offset))
-           (seconds-full (floor seconds))
-           (seconds-frac (- seconds seconds-full))
-           (seconds seconds-full)
            (date-diff (floor-quotient seconds 86400))
            (date (if (= date-diff 0)
                      date
@@ -158,14 +171,14 @@ fold value for given local time in the given timezone"
            (seconds (floor-remainder seconds 3600))
            (minutes (floor-quotient seconds 60))
            (seconds (floor-remainder seconds 60))
-           (seconds (+ seconds seconds-frac))
            (seconds (if leap?
                         (+ 1 seconds)
                         seconds))
            (timestamp (date+clock-time->timestamp date
                                                   (make-clock-time hours
                                                                    minutes
-                                                                   seconds)
+                                                                   seconds
+                                                                   nanoseconds)
                                                   (utc-timezone))))
       (timestamp-in-timezone timestamp tz)))
 
@@ -177,7 +190,6 @@ fold value for given local time in the given timezone"
                        (timestamp-clock-time timestamp)
                        (utc-timezone)
                        0)))
-
 
 (define (time-delta->seconds time-delta)
   (+ (* (time-delta-days time-delta) 60 60 24)
@@ -243,17 +255,16 @@ fold value for given local time in the given timezone"
     (time-range-dst? (vector-ref offsets-vec fold))))
 
 (define (timestamp->iso-8601 timestamp)
-    (define (format-second s)
+    (define (format-second s ns)
         (let* ((full (round s))
                (full-str (left-pad (number->string full) #\0 2))
-               (frac (- s full))
-               (has-frac (not (= 0 frac))))
+               (has-frac (not (zero? ns))))
           (string-append
               full-str
               (if has-frac "." "")
-              (if has-frac (format-second-frac frac) ""))))
+              (if has-frac (format-second-frac ns) ""))))
     (define (format-second-frac n)
-        (do ((digits (round (* 1000000000 n)) (/ digits 10)))
+        (do ((digits (round n) (/ digits 10)))
             ((> (floor-remainder digits 10) 0) (number->string digits))))
     (define (format-tz dt)
         (unless (= 0 (time-delta-seconds dt))
@@ -269,15 +280,16 @@ fold value for given local time in the given timezone"
                             (left-pad (number->string (abs (time-delta-minutes dt))) #\0 2)))))
     (unless (timestamp? timestamp)
         (error "timestamp->iso-8601 called with invalid parameters" timestamp))
-    (string-append
-        (date->iso-8601 (timestamp-date timestamp))
-        "T"
-        (left-pad (number->string (timestamp-hour timestamp)) #\0 2)
-        ":"
-        (left-pad (number->string (timestamp-minute timestamp)) #\0 2)
-        ":"
-        (format-second (timestamp-second timestamp))
-        (format-tz (timestamp-timezone-offset timestamp))))
+    (let-values (((h m s ns) (timestamp-clock-values timestamp)))
+      (string-append
+          (date->iso-8601 (timestamp-date timestamp))
+          "T"
+          (left-pad (number->string h) #\0 2)
+          ":"
+          (left-pad (number->string m) #\0 2)
+          ":"
+          (format-second s ns)
+          (format-tz (timestamp-timezone-offset timestamp)))))
 
 (define (timestamp+ timestamp dt)
   (unless (and (timestamp? timestamp)
@@ -369,10 +381,12 @@ fold value for given local time in the given timezone"
 (define (timestamp->utc-posix-time timestamp)
     (define timestamp* (timestamp-in-timezone timestamp (utc-timezone)))
     (define leap? (>= (timestamp-second timestamp*) 60))
-    (define timepoint (timestamp->local-timepoint timestamp*))
-    (if leap?
-        (- timepoint 1)
-        timepoint))
+    (define-values (timepoint nanoseconds)
+      (timestamp->local-timepoint+nanoseconds timestamp*))
+    (values (if leap?
+                (- timepoint 1)
+                timepoint)
+            nanoseconds))
 
 (define (posix-time->utc-timestamp* seconds)
     (let* ((days (floor-quotient seconds 86400))
@@ -388,18 +402,11 @@ fold value for given local time in the given timezone"
 (define posix-time->utc-timestamp
   (case-lambda
     ((seconds)
-     (unless (and (exact? seconds)
-                  (rational? seconds))
-       (error "posix-time->utc-timestamp called with invalid \
-parameters" seconds))
-     (posix-time->utc-timestamp (exact (truncate seconds))
-                                (exact
-                                 (round
-                                  (* #e1e9
-                                     (- seconds (truncate seconds)))))))
+     (posix-time->utc-timestamp seconds 0))
     ((seconds nano-seconds)
-     (unless (and (integer? seconds)
-                  (integer? nano-seconds))
+     (unless (and (exact-integer? seconds)
+                  (rational? nano-seconds)
+                  (exact? nano-seconds))
        (error "posix-time->utc-timestamp called with \
 invalid parameters" seconds nano-seconds))
      (let* ((days (floor-quotient seconds 86400))
@@ -409,8 +416,7 @@ invalid parameters" seconds nano-seconds))
             (seconds (floor-remainder seconds 3600))
             (minutes (floor-quotient seconds 60))
             (seconds (floor-remainder seconds 60))
-            (seconds (+ seconds (/ nano-seconds #e1e9)))
-            (clock (make-clock-time hours minutes seconds)))
+            (clock (make-clock-time hours minutes seconds nano-seconds)))
        (date+clock-time->timestamp date clock (utc-timezone))))))
 
 (define (timestamp->moment timestamp)

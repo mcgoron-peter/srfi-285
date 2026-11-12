@@ -4,7 +4,7 @@
 (define-library (srfi 285 moment)
   (import (scheme base) (scheme case-lambda) (srfi 285 date))
   (export make-moment moment?
-          moment-date moment-second-of-day
+          moment-date moment-second-of-day moment-nanosecond
           moment=? moment<? moment<=?
           moment>? moment>=?
           write-tai64n-bytevector read-tai64n-bytevector

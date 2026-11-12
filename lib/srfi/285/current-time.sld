@@ -23,9 +23,11 @@
      ;; FIXME
      (begin
        (define (current-moment)
-         (let ((s (current-second)))
+         (let* ((approx (current-second))
+                (s (exact (floor approx)))
+                (ns (exact (round (* (- approx s) #e1e9)))))
            (timestamp->moment
-            (posix-time->utc-timestamp (exact s))))))))
+            (posix-time->utc-timestamp s ns)))))))
   (begin
     (define (current-utc-timestamp)
       (moment->timestamp (current-moment) (utc-timezone)))

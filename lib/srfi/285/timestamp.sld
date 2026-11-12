@@ -9,7 +9,7 @@
           posix-time->utc-timestamp timestamp->utc-posix-time
           timestamp-date timestamp-ymd
           timestamp-year timestamp-month timestamp-day
-          timestamp-clock-time timestamp-hms
+          timestamp-clock-time timestamp-clock-values
           timestamp-hour timestamp-minute timestamp-second
           timestamp-timezone
           timestamp-fold

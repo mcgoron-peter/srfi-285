@@ -14,7 +14,7 @@
   (export timestamp? timestamp-date timestamp-clock-time
           timestamp-timezone timestamp-fold
           timestamp-ymd timestamp-year timestamp-month timestamp-day
-          timestamp-hms timestamp-hour timestamp-minute timestamp-second
+          timestamp-clock-values timestamp-hour timestamp-minute timestamp-second
           timestamp-timezone-abbreviation timestamp-timezone-dst?
           make-timestamp date+clock-time->timestamp
           moment->timestamp timestamp->moment

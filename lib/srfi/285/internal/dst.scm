@@ -1,6 +1,10 @@
 ;;; SPDX-FileCopyrightText: 2026 Peter McGoron
 ;;; SPDX-License-Identifier: MIT
 
+;;; TODO: This code likely fails for DST/STD transitions in the
+;;; Southern Hemisphere, because the relationship between the
+;;; two in one calendar year is reversed from the North.
+
 (define (month-week-day->rd year month week weekday)
   (let* ((weekday (if (zero? weekday)
                       7
