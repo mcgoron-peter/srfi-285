@@ -1133,17 +1133,16 @@ the usual way, accordingly, and are required to be transitive.</p>
 <code class="signature">(<a id="tai64n-string-to-moment" href="#tai64n-string-to-moment">tai64n-string-&gt;moment</a> <var>string</var>)</code><br>
 </div>
 
-<!-- TODO: add back @ -->
-
 <p><var>output-port</var> defaults to the current output port.
    <var>input-port</var> defaults to the current input port.
    It is an error if <var>string</var> is not at least
-   24 characters in length.
+   25 characters in length.
 </p>
 
 <p>
   These procedures serialize/deserialize string into tai64n ASCII
-  notation. The tai64n ASCII representation consists of the bytes of
+  notation. The tai64n ASCII representation consists of U+0040
+  (<code>@</code>), followed by the the bytes of
   the tai64n binary representation represented in lowercase ASCII
   hexadecimal numbers.
 </p>
