@@ -3,6 +3,7 @@
 
 (define-library (srfi 285 internal database)
   (import (scheme base) (scheme write)
+          (scheme process-context)
           (srfi 285 date)
           (srfi 285 clock-time)
           (srfi 285 internal time-delta)
@@ -25,6 +26,7 @@
           make-timezone timezone?
           timezone-first timezone-rule
           timezone-utc-ranges timezone-local-ranges
+          timezone-tzdb-name
           find-offset/wall find-offset/utc
           utc-timezone utc-offset-timezone system-timezone)
   (include "database.scm"))

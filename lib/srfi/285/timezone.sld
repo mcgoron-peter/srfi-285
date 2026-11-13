@@ -4,4 +4,5 @@
 (define-library (srfi 285 timezone)
   (import (srfi 285 internal database))
   (export timezone? utc-timezone utc-offset-timezone
+          timezone-tzdb-name
           system-timezone))

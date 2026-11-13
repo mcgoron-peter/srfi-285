@@ -22,12 +22,13 @@
   (std-transition tzrule-std-transition))
 
 (define-record-type <timezone>
-  (make-timezone first utc-ranges local-ranges rule)
+  (make-timezone first utc-ranges local-ranges rule name)
   timezone?
   (first timezone-first)
   (utc-ranges timezone-utc-ranges)
   (local-ranges timezone-local-ranges)
-  (rule timezone-rule))
+  (rule timezone-rule)
+  (name timezone-tzdb-name))
 
 (define unix-epoch-rd
   (date->rata-die (make-date 1970 1 1)))
@@ -35,7 +36,7 @@
 (define utc-timezone
   (let ((range (vector (time-range #f #f (seconds-delta 0) #f "UTC"))))
     (lambda ()
-      (make-timezone #f range range #f))))
+      (make-timezone #f range range #f "Etc/UTC"))))
 
 (define (utc-offset-timezone offset)
   (unless (time-delta? offset)
@@ -69,7 +70,20 @@
                                     offset
                                     #f
                                     (string-append sign str)))))
-    (make-timezone #f range range #f)))
+    (make-timezone #f range range #f
+                   (string-append "Etc/GMT"
+                                  (if (negative? (time-delta-hours offset))
+                                      "+"
+                                      "-")
+                                  (number->string (abs (time-delta-hours offset)))
+                                  (if (not (zero? minutes))
+                                      (string-append ":"
+                                                     (number->string minutes))
+                                      "")
+                                  (if (not (zero? seconds))
+                                      (string-append ":"
+                                                     (number->string seconds))
+                                      "")))))
 
 (define (convert-offset offset)
   ;; Convert offset to a time-delta object, if the offset exists.
@@ -108,7 +122,7 @@
                (convert-offset (tz-string-dstoffset footer))
                (tz-string-change-to-std footer))))
 
-(define (get-tzif filename)
+(define (get-tzif zone-name filename)
   (define-values (ignored first transitions this-leap-seconds footer)
     (read-tzif-simple filename))
   (let* ((transitions-unix (remove-leap-seconds transitions
@@ -119,21 +133,32 @@
     (make-timezone first
                    (convert-tzif-offsets utc-ranges)
                    (convert-tzif-offsets local-ranges)
-                   (get-tzrule footer))))
+                   (get-tzrule footer)
+                   zone-name)))
 
 (define (tz-timezone name)
   ;; Lookup the TZdb "name" in the current known timezone database.
   ;;
   ;; The database is crawled each refresh. Once a filename has been read,
   ;; the filename is cached until the next refresh.
+  ;;
+  ;; FIXME: This procedure will take the input name as the TZDB name, when
+  ;; this might not actually be the case, for example when a user has
+  ;; custom timezone files in their /usr/share/zoneinfo folder. Since TZif
+  ;; files do not store their TZDB names (only their abbreviated names),
+  ;; there is no good way to solve this.
   (unless (string? name)
     (error "Not a string" name))
   (cond
+    ;; NOTE: Don't use GMT here, because localization will treat "UTC"
+    ;; and "GMT" differently.
+    ((member name '("UTC" "Universal" "UCT" "Etc/UTC" "Zulu" "Etc/Zulu" "Etc/UTC" "Etc/UCT" "Etc/Universal"))
+     utc-timezone)
     ((assoc name timezones)
      => (lambda (pair)
           (let ((data (cdr pair)))
             (if (string? data)
-                (let ((timezone (get-tzif data)))
+                (let ((timezone (get-tzif name data)))
                   (set-cdr! pair timezone)
                   timezone)
                 data))))
@@ -253,6 +278,8 @@ Falling back to UTC.\n" (current-error-port))
         (else (fall-back-to-UTC!)))))
   (define (try-/etc/localtime!)
     (guard (x (else (try-TZ-environment-variable!)))
+      ;;; FIXME: This should resolve a symbolic link in order to figure
+      ;;; out what the name of the Timezone is.
       (set! %system-timezone (get-tzif "/etc/localtime"))))
   (try-/etc/localtime!))
 

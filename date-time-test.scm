@@ -355,6 +355,12 @@
       (test-assert "moment leap =" (moment=? moment (timestamp->moment timestamp)))
       (test-assert "timestamp leap =" (timestamp-equal? timestamp (moment->timestamp moment (tz-timezone "Europe/Vilnius"))))))
 
+(test-group "Timezone names"
+  (test-equal "Etc/UTC" (timezone-tzdb-name (utc-timezone)))
+  (test-assert "Europe/Vilnius" (timezone-tzdb-name (tz-timezone "Europe/Vilnius")))
+  (test-equal "Etc/GMT+5" (timezone-tzdb-name (utc-offset-timezone (hours-delta -5))))
+  (test-equal "Etc/GMT-5" (timezone-tzdb-name (utc-offset-timezone (hours-delta 5)))))
+
 (test-group "Timestamp to/from posix"
     (let ((t1 (make-timestamp (utc-timezone) 2015 6 30 23 59 59 ))
           (t2 (make-timestamp (utc-timezone) 2015 6 30 23 59 60 ))

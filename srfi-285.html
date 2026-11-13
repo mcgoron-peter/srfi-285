@@ -1640,6 +1640,36 @@ future timestamps.
 
 <div class="feature">
 <span class="category">(srfi 285 tzdb)<br>procedure</span>
+<code class="signature">(<a id="timezone-tzdb-name"
+                            href="#timezone-tzdb-name"
+                         >timezone-tzdb-name</a> <var>timezone</var>)</code>
+</div>
+
+<p>
+  Return an immutable string which is the ICANN tzdb name for this
+  timezone.
+</p>
+
+<p>
+  UTC should have the string <code>"Etc/UTC"</code>. Offsets from UTC
+  should start with <code>ETC/GMT</code>, followed by a
+  U+002D (<code>-</code>) or U+002B (<code>+</code>)
+  if the offset adds to UTC or subtracts from UTC respectively,
+  followed by the hour, minute, and second offset from UTC
+  separated with U+003A (<code>:</code>).
+</p>
+
+<div class="boxed">
+<p>
+  <span class="boxed-tag">Note</span>:
+  ICANN tzdb names are not stable and not meant for the end-user to use.
+  ICANN names can be used to query a locale database to obtain a user
+  friendly name.
+</p>
+</div>
+
+<div class="feature">
+<span class="category">(srfi 285 tzdb)<br>procedure</span>
 <code class="signature">(<a id="reload-timezone-data"
                             href="#reload-timezone-data"
                          >reload-timezone-data!</a>)</code>
