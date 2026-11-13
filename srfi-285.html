@@ -225,9 +225,18 @@ zone object be provided? What if there is none?</del></p>
     these be handled?</li>
 <li>The SRFI should specify specific error types to be raised when
     e.g. a leap second or fold error occurs.</li>
-<li>Should TAI&minus;UTC be fixed to be 10 for all values prior to 1972?
+<li>
+  <p><del>
+    Should TAI&minus;UTC be fixed to be 10 for all values prior to 1972?
     This is strictly incorrect, but the difference is not computable,
-    and many calendars and calculations just fix it to be 10.</li>
+    and many calendars and calculations just fix it to be 10.
+  </del></p>
+  <p>
+    The implementation is free to use historical data for TAI&minus;UTC
+    prior to 1972: one should not rely on timestamps from that period
+    being accurate.
+  </p>
+</li>
 <li>The SRFI uses both "time zones" and "timezones."  It should use
     one term consistently.</li>
 </ol>
@@ -415,11 +424,13 @@ and a real count of seconds in the range [0, 86400).</p>
 UTC. Since then, additional leap seconds have been added, increasing this
 difference. However, the TAI-based calendar has incremented monotonically
 by one second for every TAI second, rolling over and incrementing the
-count of days every 86,400 TAI seconds, without observing leap seconds.</p>
+count of days every 86,400 TAI seconds, without observing leap seconds.
+The BIPM has abolished the introduction of leap seconds [<a href="res5">BIPM 2026</a>].
+</p>
 
 <p>Implementations of this SRFI must perform correct conversions between
-TAI and UTC, respecting leap seconds, for all times beginning at this
-epoch. Before this epoch, the number of seconds added and removed in
+TAI and UTC, respecting leap seconds, for all times beginning from 1972.
+Before 1972, the number of seconds added and removed in
 TAI to UTC and UTC to TAI conversions is unspecified, but must always
 be less than or equal to 10, and round-trip conversions should produce
 an identical time value to their initial input.</p>
@@ -434,14 +445,7 @@ an identical time value to their initial input.</p>
   all times prior to 1972.
 </p></div>
 
-<h4 id="announcement-and-addition-of-leap-seconds-and-changes-to-time-zone-rules">Announcement and addition of leap seconds and changes to time zone rules</h4>
-
-<p>
-  The BIPM has abolished leap seconds [<a href="res5">BIPM 2026</a>],
-  so there will be no more discrete changes to the UTC timescale. Each
-  implementation must calculate the difference between TAI and UTC
-  correctly for times up to the last leap second in 2017.
-</p>
+<h4 id="changes-to-time-zone-rules">Changes to time zone rules</h4>
 
 <p>
   In order to handle changes in time zone rules, implementations should
@@ -456,14 +460,11 @@ an identical time value to their initial input.</p>
 
 <p>
   On most Linux systems, the timezone database is stored in
-  <code>/usr/share/zoneinfo</code>, and leap second information is stored
-  in <code>/usr/share/zoneinfo/leap-seconds.list</code>.
+  <code>/usr/share/zoneinfo</code>.
 </p>
 
 <p>If this is not possible, implementations may use their own database of
-time zones and leap seconds.
-The leap seconds list can be obtained from the IERS [<a href="#leap-seconds-list">IERS 2026</a>]
-and the <code>zoneinfo</code> database can be obtained from the
+time zones. The <code>zoneinfo</code> database can be obtained from the
 IETF [<a href="#tzdb">IETF 2026</a>].
 </p>
 
