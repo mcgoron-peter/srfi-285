@@ -196,12 +196,24 @@ zone object be provided? What if there is none?</del></p>
 </li>
 <li>Expand the algebra of time-deltas?</li>
 <li>RFC 822 timestamps?</li>
-<li>Should there be a procedure to create a timezone that has a single,
+<li>
+  <p><del>Should there be a procedure to create a timezone that has a single,
     calculatable DST transition at a certain time each year? This is
     how POSIX TZ specs function. [<a href="#posix2024">POSIX 2024</a>].
+  </del></p>
+  <p>
+    No. This is a legacy interface.
+  </p>
 </li>
-<li>Should there be a way to construct timezone objects equivalently to
-    parsing from the timezone database?</li>
+<li>
+  <p><del>Should there be a way to construct timezone objects equivalently to
+    parsing from the timezone database?
+  </del></p>
+  <p>
+    No. I cannot think of a good reason to allow the creation of arbitrary
+    timezones.
+  </p>
+</li>
 <li>This SRFI needs a more sophisticated system for cache control — see
     Python’s zoneinfo library.</li>
 <li>All normative references to ISO standards (for instance, Annex D) need
