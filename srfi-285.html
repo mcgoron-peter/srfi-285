@@ -149,7 +149,7 @@ and Arvydas Silanskas (implementation)
   This SRFI details an API for storing and manipulating dates and times.
   This SRFI decomposes dates and times into dates (a count of days in the
   proleptic Gregorian calendar), clock times (time of day, independent of
-  time zone), moments (instants in TAI), timezones (a possibly dynamic
+  time zone), moments (instants in time), timezones (a possibly dynamic
   offset from UTC), timestamps (a date, clock time,and timezone), and
   time deltas (measurement of elapsed time). By doing this, a Scheme
   program can operate on days in different calendars and timestamps in
@@ -166,10 +166,7 @@ notation would be nice, but there are two conflicting specs. One page claims the
 (<code>@400000000000000000000000</code>) is midnight in TAI on 1 January 1970;
 another claims it’s 00:00:10 in TAI on 1 January 1970.</del>
   </p>
-  <p>I believe this is a mis-reading of the <code>tai64n</code> program,
-     which makes a statement about an implementation requirement. These
-     procedures have been added.
-  </p>
+  <p>Redunant because the SRFI is no longer based off of TAI.</p>
 <li><p><del>
       The use of exact rationals for seconds in various situations makes the
       time formats general. Are there any performance issues related to this?
@@ -220,9 +217,16 @@ zone object be provided? What if there is none?</del></p>
     to be replaced with normative descriptions in this SRFI. These
     standards are proprietary.
 </li>
-<li>When a refresh happens, are all timestamp objects affected, or do these
+<li>
+  <p><del>When a refresh happens, are all timestamp objects affected, or do these
     objects use the old timezones until new timestamps are constructed?
     Should there be a difference between static and dynamic timestamps?
+  </del></p>
+  <p>
+    All timestamp objects are affected. Moments should be used for unchanging
+    moments in time, and timestamps for moments that can change due to
+    external rules.
+  </p>
 </li>
 <li>Do we need to have Rata Die and Modified Julian Date at the same
     time?</li>
@@ -230,11 +234,20 @@ zone object be provided? What if there is none?</del></p>
     an arbitrary fold number (for instance, a timezone that decreases the
     UTC offset by one hour every hour). Should that be reflected here even
     though no reasonable timezone would do this?</li>
-<li>Some timezones, such as those describing the mean solar time of a
+<li>
+  <p><del>
+    Some timezones, such as those describing the mean solar time of a
     location, are defined as an offset of seconds from UTC. Although
     these timezone are historical (as far as I am aware), such a
     timezone cannot represent leap seconds as a timestamp. How should
-    these be handled?</li>
+    these be handled?
+  </del></p>
+  <p>
+    The SRFI no longer requires that an implementation represent leap
+    seconds; hence, there is zero impediment to representing mean
+    solar time.
+  </p>
+</li>
 <li>The SRFI should specify specific error types to be raised when
     e.g. a leap second or fold error occurs.</li>
 <li>
@@ -244,9 +257,7 @@ zone object be provided? What if there is none?</del></p>
     and many calendars and calculations just fix it to be 10.
   </del></p>
   <p>
-    The implementation is free to use historical data for TAI&minus;UTC
-    prior to 1972: one should not rely on timestamps from that period
-    being accurate.
+    Redundant because the SRFI is no longer based on TAI.
   </p>
 </li>
 <li>The SRFI uses both "time zones" and "timezones."  It should use
@@ -314,12 +325,13 @@ representing and communicating dates and times, both machine-readably
 not lose precision as time moves further away from some particular
 epoch. (<span class="report-name">R<sup>7</sup>RS</span>’s <code>current-second</code> procedure gets less precise
 the further away from 1970 we get.)</p></li>
-<li><p>It should allow representation of dates and times in the very distant
-past: specific dates are known to within a single day going back at least
-2,500 years. It should also allow representation of dates and times in the very distant future. There should be no limit on the
-range of dates and times representable which any application, including
-those dealing with far-past historical events and those dealing with
-far-future projections, is ever likely to encounter.</p></li>
+<li><p>It should allow representation of dates and times in the very
+distant past: specific dates are known to within a single day going back
+at least 2,500 years. It should also allow representation of dates and
+times in the very distant future: there should be no limit on the range
+of dates and times representable which any application, including those
+dealing with far-past historical events and those dealing with far-future
+projections, is ever likely to encounter.</p></li>
 <li><p>It should not be specific to any calendar system, even though the
 Gregorian calendar (and, in industrial applications, the derived ISO week
 calendar) is now effectively a worldwide standard. Fortunately this is
@@ -425,38 +437,6 @@ between calendar systems by <a href="#ReingoldAndDershowitz"
   details below.
 </p>
 
-<h4 id="tai">TAI</h4>
-
-<p>This SRFI’s specification makes use of a <dfn>TAI</dfn> (<dfn>International Atomic
-Time</dfn>)-based calendar, defined as follows. A date in this TAI-based
-calendar consists of an integer count of days from an arbitrary epoch,
-and a real count of seconds in the range [0, 86400).</p>
-
-<p>At midnight UTC on January 1<sup>st</sup>, 1972, TAI was exactly 10 seconds ahead of
-UTC. Since then, additional leap seconds have been added, increasing this
-difference. However, the TAI-based calendar has incremented monotonically
-by one second for every TAI second, rolling over and incrementing the
-count of days every 86,400 TAI seconds, without observing leap seconds.
-The BIPM has abolished the introduction of leap seconds [<a href="res5">BIPM 2026</a>].
-</p>
-
-<p>Implementations of this SRFI must perform correct conversions between
-TAI and UTC, respecting leap seconds, for all times beginning from 1972.
-Before 1972, the number of seconds added and removed in
-TAI to UTC and UTC to TAI conversions is unspecified, but must always
-be less than or equal to 10, and round-trip conversions should produce
-an identical time value to their initial input.</p>
-
-<div class="boxed">
-<p><span class="boxed-tag">Note</span>:
-  The difference between TAI and UTC was not fixed prior to 1972, and
-  was not always a discrete number of seconds.
-  some historical data available <a href="#histutc">[RS/PC n.d.]</a>.
-  Most computer timekeeping takes <dfn>UTC</dfn> to be a
-  timescale where TAI&minus;UTC is proleptically assumed to be 10 for
-  all times prior to 1972.
-</p></div>
-
 <h4 id="changes-to-time-zone-rules">Changes to time zone rules</h4>
 
 <p>
@@ -466,12 +446,12 @@ an identical time value to their initial input.</p>
   is implementation-specified. Furthermore, in case of a long-running
   program, they should reload the database at least once every 24 hours
   in order to pick up any upgrades, and should use the reloaded version
-  for all subsequent conversions between TAI and UTC or UTC-derived time
-  zones, including for objects created before the reload.
+  for all subsequent timezone conversions, including for objects created
+  before the reload.
 </p>
 
 <p>
-  On most Linux systems, the timezone database is stored in
+  On most Linux systems, the timezone database is stored at
   <code>/usr/share/zoneinfo</code>.
 </p>
 
@@ -527,7 +507,7 @@ each month.
 <p>
   If <var>hour</var> is not in [0,24), or if
   <var>minute</var> is not in [0,60), or if
-  <var>second</var> is not in [0,60], or if
+  <var>second</var> is not in [0,60), or if
   <var>nanosecond</var> is not in [0, 10<sup>9</sup>), then an error is signaled.
 </p>
 
@@ -966,8 +946,8 @@ notion of hours to this variant.</p>
 <p>A clock time object has four components, respectively the hour of
 the day, minute of the hour, second of the minute, and nanoseconds within
 the second. The hour is in the range [0, 24); the minute in the range [0,
-60), the second in the range [0, 61), and the nanosecond is in the range
-[0, 10<sup>9</sup>]. The hour, minute, and second are stored and returned as
+60), the second in the range [0, 60), and the nanosecond is in the range
+[0, 10<sup>9</sup>). The hour, minute, and second are stored and returned as
 exact integers, and the nanosecond as an exact rational.</p>
 
 <p>A clock time object corresponds to a complete representation of a local
@@ -1015,37 +995,28 @@ and nanosecond from <var>clock-time</var> respectively.</p>
 
 <h3 id="moments">Moments</h3>
 
-<p>Moments are instants within the TAI timescale, represented using the
-TAI calendar — that is, they can be decomposed into a date a count
-of whole seconds, and a count of nanoseconds. Starting from 2026, TAI
-and UTC count at the same scale, so TAI is simply a constant shift of
-whole seconds from UTC.</p>
+<p>
+  A <dfn>moment</dfn> is an object representing a moment in
+  time. Conceptually, a moment object is a count of seconds and
+  nanoseconds from an unspecified epoch. What moments in time are
+  representable is implementation dependent: hence, moment objects are
+  abstract objects. However, moments are unambiguous
+  and must not be affected by changes to timezone
+  rules.
+</p>
 
-<p>The count of seconds is a nonnegative exact integer in the range [0,
-86,400), and the count of nanoseconds is a nonnegative exact rational
-in the range [0, 10<sup>9</sup>]. Moments can therefore be measured with
-arbitrary precision, although computer time-keeping is rarely done with
-more than nanosecond precision, and is rarely accurate to more than a
-few milliseconds.</p>
-
-<p>In order to discourage mistaken use of moments to display time values
-intended to be civil times, direct accessors for the Gregorian calendar
-values of year, month, and day are not provided.</p>
-
-<div class="boxed">
-<p><span class="boxed-tag">Note</span>:
-ISO 8601 does not define a serialization form for dates on the TAI
-timescale, because TAI is officially a count of seconds with no notion
-of minutes, hours, or days.</p></div>
-
-<div class="feature">
-<span class="category">(srfi 285 moment)<br>procedure</span>
-<code class="signature">(<a id="make-moment" href="#make-moment">make-moment</a> <var>date</var> <var>seconds</var> <var>nanoseconds</var>)</code><br>
-</div>
-
-<p>Returns a moment corresponding to <var>seconds</var> seconds,
-<var>nanoseconds</var> (defaults to 0) into the given <var>date</var>
-in the TAI calendar.</p>
+<p>
+  The <span class="report-name">R<sup>7</sup>RS</span>-Small measures
+  time based off of TAI, while POSIX and most programming
+  langauges base their time off of UTC. TAI is a simple count of seconds
+  measured from atomic clocks. UTC is TAI modified with leap seconds.
+  The BIPM has abolished future leap seconds in favor of a leap hour
+  [<a href="#res5">BIPM 2026</a>], so for the next few centuries UTC
+  will be a constant offset from TAI. Possible representations of
+  moments are TAI timestamps (which would be able to represent leap seconds)
+  and UNIX timestamps (which would <em>not</em> be able to represent
+  leap seconds, or times within a leap hour).
+</p>
 
 <div class="feature">
 <span class="category">(srfi 285 moment)<br>procedure</span>
@@ -1053,25 +1024,6 @@ in the TAI calendar.</p>
 </div>
 
 <p>Returns <code>#t</code> if <var>obj</var> is a moment object, or <code>#f</code> otherwise.</p>
-
-<div class="feature">
-<span class="category">(srfi 285 moment)<br>procedure</span>
-<code class="signature">(<a id="moment-date" href="#moment-date">moment-date</a> <var>moment</var>)</code><br>
-</div>
-
-<p>Returns a date object for the day in the TAI calendar (as defined above)
-represented by the given moment object.</p>
-
-<div class="feature">
-<span class="category">(srfi 285 moment)<br>procedure</span>
-<code class="signature">(<a id="moment-second-of-day" href="#moment-second-of-day">moment-second-of-day</a> <var>moment</var>)</code><br>
-<code class="signature">(<a id="moment-nanosecond" href="#moment-nanosecond">moment-nanosecond</a> <var>moment</var>)</code><br>
-</div>
-
-<p>Returns an exact integer in the range [0, 86400) and an exact rational
-in the range [0, 10<sup>9</sup>), representing the second of the day or
-the nanosecond of the second respectively in the TAI calendar which the
-given moment object represents.</p>
 
 <div class="feature">
 <span class="category">(srfi 285 moment)<br>procedure</span>
@@ -1098,92 +1050,46 @@ given moment object represents.</p>
 </div>
 
 <p>These procedures measure whether one moment is before, the same as, or
-after another. The <code>moment=?</code> procedure returns <code>#t</code> if the moment objects
-represent exactly the same date and second measurement in
-the TAI calendar. The <code>moment&lt;?</code> procedure returns <code>#t</code> if either the date measurement
-in <var>moment<sub>1</sub></var> is the less than the date measurement in <var>moment<sub>2</sub></var>, or if
-the date measurement in <var>moment<sub>1</sub></var> is the same as the date measurement in
-<var>moment<sub>2</sub></var> but the seconds measurement in <var>moment<sub>1</sub></var> is less than the
-seconds measurement in <var>moment<sub>2</sub></var>, and so on. The other procedures are defined in
-the usual way, accordingly, and are required to be transitive.</p>
+after another. The predicates are transitive.</p>
 
 <div class="feature">
 <span class="category">(srfi 285 moment)<br>procedure</span>
-<code class="signature">(<a id="write-tai64n-bytevector" href="#write-tai64n-bytevector">write-tai64n-bytevector</a> <var>moment</var> [<var>output-port</var>])</code><br>
-<code class="signature">(<a id="read-tai64n-bytevector" href="#read-tai64n-bytevector">read-tai64n-bytevector</a> <var>moment</var> [<var>input-port</var>])</code><br>
-<code class="signature">(<a id="moment-to-tai64n-bytevector" href="#moment-to-tai64n-bytevector">moment-&gt;tai64n-bytevector</a> <var>moment</var>)</code><br>
-<code class="signature">(<a id="tai64n-bytevector-to-moment" href="#tai64n-bytevector-to-moment">tai64n-bytevector-&gt;moment</a> <var>bytevector</var>)</code><br>
+<code class="signature">(<a id="moment-add-seconds" href="#moment-add-seconds">moment-add-seconds</a>
+                         <var>moment</var>
+                         <var>seconds</var>
+                         [<var>nanoseconds</var>])</code>
 </div>
 
-<p><var>output-port</var> defaults to the current output port.
-   <var>input-port</var> defaults to the current input port.
-   It is an error if <var>bytevector</var> is not at least
-   12 bytes in length.
+<p>
+  It is an error if <var>seconds</var> is not an exact integer. It is an
+  error if <var>nanoseconds</var> is not an exact rational. If not supplied,
+  <var>nanoseconds</var> defaults to 0.
 </p>
 
 <p>
-  These procedures serialize/deserialize bytevectors into
-  tai64n notation. The tai64n binary format consists of:
+  Add <var>seconds</var> and <var>nanoseconds</var> to <var>moment</var>,
+  returning a new <var>moment</var> object. The <var>nanoseconds</var> is
+  allowed to be negative or larger than a second in magnitude.
 </p>
 
-<ol>
-  <li>An 8-byte big-endian number consisting of the number of whole seconds
-      since January 1<sup>st</sup>, 1970, 12:00:00 AM TAI, plus
-      2<sup>62</sup>, and</li>
-  <li>A 4-byte big-endian number consisting of the number of nanoseconds
-      after the whole second.
-</ol>
-
-<p>
-  The moment is rounded to the nearest nanosecond.
-</p>
-
-<div class="feature">
-<span class="category">(srfi 285 moment)<br>procedure</span>
-<code class="signature">(<a id="write-tai64n-string" href="#write-tai64n-string">write-tai64n-string</a> <var>moment</var> [<var>output-port</var>])</code><br>
-<code class="signature">(<a id="read-tai64n-string" href="#read-tai64n-string">read-tai64n-string</a> <var>moment</var> [<var>input-port</var>])</code><br>
-<code class="signature">(<a id="moment-to-tai64n-string" href="#moment-to-tai64n-string">moment-&gt;tai64n-string</a> <var>moment</var>)</code><br>
-<code class="signature">(<a id="tai64n-string-to-moment" href="#tai64n-string-to-moment">tai64n-string-&gt;moment</a> <var>string</var>)</code><br>
+<div class="boxed">
+  <p><span class="boxed-tag">Rationale</span>:
+    Moments do not have a notion of hours or minutes, which may be
+    variable length depending on how an implementation handles leap
+    seconds. Hence, there is no procedure that takes a time-delta object
+    and adds it to a moment.
+  </p>
 </div>
-
-<p><var>output-port</var> defaults to the current output port.
-   <var>input-port</var> defaults to the current input port.
-   It is an error if <var>string</var> is not at least
-   25 characters in length.
-</p>
-
-<p>
-  These procedures serialize/deserialize string into tai64n ASCII
-  notation. The tai64n ASCII representation consists of U+0040
-  (<code>@</code>), followed by the the bytes of
-  the tai64n binary representation represented in lowercase ASCII
-  hexadecimal numbers.
-</p>
 
 <h3 id="timestamps">Timestamps</h3>
 
-<p><dfn>Timestamps</dfn> are what humans usually think of as dates and times. They
-are instants within a specific local timescale, which, for the sake of
-convenience, is taken to be derived from TAI by way of UTC. (In some
-places, the official local time zone is defined by reference to mean
-solar time, but computer time-keeping invariably ignores the distinction.)</p>
-
-<p>Every timestamp corresponds unambiguously to a single
+<p><dfn>Timestamps</dfn> are what humans usually think of as dates and times.
+Every timestamp corresponds unambiguously to a single
 moment. Representationally, timestamps are a combination of a date, a
 clock time, and a time zone. The time zone may be interpreted
 in two ways to yield an unambiguous moment: either as a simple offset
 from UTC applicable at the corresponding moment of the timestamp; or as
 a dynamic set of rules applicable at different times.</p>
-
-<p>Although procedures to compare the corresponding moments of two timestamps
-are theoretically unambiguous, they are not directly provided because
-of the unclarity of the hypothetical <code>timestamp=?</code> procedure: should it consider two
-timestamps the same if they have the same corresponding moment even
-if their time zones are different? Considered in the context of the
-less-than or greater-than operators, it seems so; but strictly, those
-timestamps are not the same as one another: adding two time-deltas
-to these timestamps may result in different moments. So users must explicitly
-convert to moments and use the moment comparison procedures.</p>
 
 <p>A timestamp object corresponds to a complete representation for calendar
 date and time of day in ISO 8601 (section 5.4.2.1 of ISO 8601:2019);
@@ -1191,6 +1097,23 @@ a timestamp always includes a time zone component, which, as an extension
 to ISO 8601, may consist of information about the periods of validity
 of time shift designators for producers or consumers of date and time
 information.</p>
+
+<div class="boxed">
+  <p><span class="boxed-tag">Rationale</span>:
+Comparison procedures for timestamps are not provided.  Although they are
+theoretically unambiguous, they are not directly provided because of the
+unclarity of the hypothetical <code>timestamp=?</code> procedure: should
+it consider two timestamps the same if they have the same corresponding
+moment even if their time zones are different? Considered in the context
+of the less-than or greater-than operators, it seems so; but strictly,
+those timestamps are not the same as one another: adding two time-deltas
+to these timestamps may result in different moments.
+</p>
+<p>
+  Comparisons between timestamps should be done using moment objects.
+</p>
+</div>
+
 
 <div class="feature">
 <span class="category">(srfi 285 timestamp)<br>procedure</span>
@@ -1216,8 +1139,10 @@ information.</p>
 </p>
 
 <p>
-  If the constructed timestamp does not refer to any time on the TAI
-  scale, an error is signaled.
+  If the timestamp does not correspond to a representable time because
+  of precision, the timestamp is rounded to the nearest representable
+  time. If the timestamp does not correspond to a representable time
+  because of a time change, then an error is signalled.
 </p>
 
 <div class="boxed">
@@ -1296,17 +1221,6 @@ zone. Equivalent to:</p>
 <p>Returns a timestamp in the UTC time zone corresponding to the given POSIX
 time (a count of seconds since 1 January 1970, minus leap seconds).</p>
 
-<!--
-<p>EXAMPLE: Having obtained a POSIX timespec from, for example, a <code>stat</code>
-operation on a file to obtain the last-modified date, the following code
-will get a timestamp for it in the user’s local time zone.</p>
-
-<p><code>scheme
-(timestamp-in-timezone (posix-time-&gt;utc-timestamp tv-sec tv-nsec)
-                       (system-timezone))
-</code></p>
--->
-
 <div class="feature">
 <span class="category">(srfi 285 timestamp)<br>procedure</span>
 <code class="signature">(<a id="timestamp-to-utc-posix-time"
@@ -1324,9 +1238,8 @@ will get a timestamp for it in the user’s local time zone.</p>
 
 <p>The timestamp object may be in any time zone. If the
 <var>timestamp</var> corresponds to a moment that is within a leap
-second (i.e. if the result of the <var>timestamp-second</var> procedure
-is greater than or equal to 60), one second is subtracted from the
-<var>timestamp</var> before the conversion takes place.</p>
+second, one second is subtracted from the <var>timestamp</var> before
+the conversion takes place.</p>
 
 <div class="boxed">
 <p><span class="boxed-tag">Note</span>:
@@ -2001,6 +1914,12 @@ Vincent Manis and Marc Nieper-Wißkirchen.</p>
 
 <p>Thanks to the following people for general encouragement: Alex
 Shinn and Wolfgang Corcoran-Mathe.</p>
+
+<p>
+  Thanks to the BIPM for abolishing leap seconds while this SRFI was
+  still in the draft phase, affording me the opportunity to simplify
+  the specification.
+</p>
 
 <h2 id="bibliography">Bibliography</h2>
 
