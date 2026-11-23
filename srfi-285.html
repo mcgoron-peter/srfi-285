@@ -1349,8 +1349,7 @@ the timestamp object.</p>
 timestamp has repeated within the time zone (considered as a time zone
 object, not as an offset) at the corresponding moment. This integer is
 almost always 0 except immediately following a switch from summer time to
-winter time. In particular, if the time zone object used in the timestamp
-consists only of a fixed offset, this procedure always returns 0.</p>
+winter time.</p>
 
 <div class="feature">
 <span class="category">(srfi 285 timestamp)<br>procedure</span>
@@ -1499,7 +1498,7 @@ have to be combined with the default <code>posix</code> data.</p></div>
                             href="#utc-timezone">utc-timezone</a>)</code>
 </div>
 
-<p>A time zone which adds leap seconds to TAI only.</p>
+<p>A timezone for times in UTC.</p>
 
 <div class="feature">
 <span class="category">(srfi 285 timezone)<br>procedure</span>
@@ -1876,13 +1875,12 @@ transparently with code which works with other calendar systems.</p>
 <p>The sample implementation checks the <code>TZ</code> environment variable
    and the <code>/etc/localtime</code> file for the system timezone.
    It checks <code>TZPATH</code> and (by default) <code>/usr/share/zoneinfo</code>
-   for the timezone database and the leap seconds table.
+   for the timezone database.
 </p>
 
 <p>
   The code is not written with performance in mind, although it caches
-  timezones until refresh.  The code theoretically handles negative leap
-  seconds, but you should not count on that.
+  timezones until refresh.
 </p>
 
 <p>
@@ -1919,6 +1917,32 @@ Shinn and Wolfgang Corcoran-Mathe.</p>
   Thanks to the BIPM for abolishing leap seconds while this SRFI was
   still in the draft phase, affording me the opportunity to simplify
   the specification.
+</p>
+
+<h2 id="appendix1">Appendix 1: TAI, Leap seconds and leap hours</h2>
+
+<p>
+  An implementation may support the representation of leap
+  seconds. If it does, an implementation must support all leap
+  seconds between 1972 and 2026 correctly, and a leap second must
+  be distinguishable from the second before and after it (in other
+  words, they must correspond to different moment objects). The
+  method of construction of a timestamp or moment on a leap second is
+  explicitly unspecified. The representation of a leap second in <code><a
+  href="#timestamp-to-iso-8601">timestamp-&gt;iso-8601</a></code> has
+  a seconds component of <code>60</code>. Hence the leap second in UTC
+  has the clock time component <code>11:59:60</code>.
+</p>
+
+<p>
+  The BIPM has abolished leap seconds and now allows for UT1 and UTC
+  to diverge by up to 3600 seconds (1 regular hour). Hence it may be
+  possible that in a few centuries a “leap hour” occurs. It is
+  unlikely that this API will be in use at that time. In any case, a
+  leap hour in any timezone (including UTC) should be represented by a
+  positive <code>fold</code> value on a timestamp. If an implementation
+  supports representing times within a leap hour, it must distinguish
+  the moment objects inside of them.
 </p>
 
 <h2 id="bibliography">Bibliography</h2>
