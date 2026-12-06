@@ -163,7 +163,7 @@
   (let ((timezone (timestamp-timezone timestamp)))
     (cond
       ((utc-offset-timezone? timezone)
-       (utc-timestamp->moment timezone))
+       (utc-timestamp->moment timestamp))
       ((tzdb-timezone? timezone)
        (reading-tzdb
         (lambda ()
