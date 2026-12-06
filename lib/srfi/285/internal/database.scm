@@ -39,6 +39,8 @@
               local-timestamp-start local-timestamp-end
               offset dst?)
   tzdb-entry?
+  ;; the start/end entries for moments or timestamps may be #f if that
+  ;; entry is the beginning/end of the fixed transitions.
   (moment-start tzdb-entry-moment-start)
   (moment-end tzdb-entry-moment-end)
   (local-timestamp-start tzdb-entry-local-timestamp-start)
@@ -94,10 +96,12 @@
   (define offset-timezone
     (utc-offset-timezone (seconds-delta offset)))
   (define (posix-time->moment time)
-    (and time
-         (utc-timestamp->moment
-          (posix-time->utc-timestamp
-           posix-start))))
+    (cond
+      ((not time) #f)
+      ((integer? time)
+       (utc-timestamp->moment (posix-time->utc-timestamp time)))
+      ((moment? time) time)
+      (else (assertion-violation 'make-entry "invalid time in entry" time))))
   (define (moment->utc-timestamp* moment)
     (and moment
          (moment->utc-timestamp moment offset-timezone)))

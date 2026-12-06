@@ -33,9 +33,10 @@
       (%timestamp<? ts1 ts2)))
 
 (define (timestamp-in-entry? timestamp entry)
-  (and (%timestamp<=? (tzdb-entry-local-timestamp-start entry)
-                       timestamp)
-       (%timestamp<? timestamp (tzdb-entry-local-timestamp-end entry))))
+  (let ((start (tzdb-entry-local-timestamp-start entry))
+        (end (tzdb-entry-local-timestamp-end entry)))
+    (and (or (not start) (%timestamp<=? start timestamp))
+         (or (not end) (%timestamp<? timestamp end)))))
 
 (define (timestamp-between-entries? timestamp e1 e2)
   (and (%timestamp<=? (tzdb-entry-local-timestamp-end e1)
