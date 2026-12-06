@@ -88,11 +88,6 @@
                        utc-timezone)
                    0))
 
-(define (timezone-offset->utc-seconds offset)
-  (+ (* 60 60 (time-delta-hours offset))
-     (* 60 (time-delta-minutes offset))
-     (time-delta-seconds offset)))
-
 (define (moment->utc-timestamp moment timezone)
   ;; NOTE: Does not consider leap seconds.
   (let*-values (((offset) (utc-offset-timezone-delta timezone))
@@ -113,16 +108,16 @@
 (define (utc-timestamp->moment timestamp)
   (let-values (((h m s ns) (timestamp-clock-values timestamp)))
     (let* ((days (date->unix-days (timestamp-date timestamp)))
-           (offset (utc-offset-timezone-delta
-                    (timestamp-timezone timestamp)))
-           (seconds
-            (+ (* 60 60 24 days)
-               (* 60 60 h)
-               (* 60 m)
-               s
-               (- (timezone-offset->utc-seconds offset))))
-           (nanoseconds (- ns (time-delta-nanoseconds offset))))
-     (make-moment* seconds nanoseconds))))
+           (offset (normalize-time-to-seconds
+                    (utc-offset-timezone-delta
+                     (timestamp-timezone timestamp))))
+           (moment (make-moment* (+ (* 60 60 24 days)
+                                    (* 60 60 h)
+                                    (* 60 m)
+                                    s
+                                    (time-delta-seconds offset))
+                                 0)))
+      (moment-add-seconds moment 0 (time-delta-nanoseconds offset)))))
 
 (define-case-checked posix-time->utc-timestamp
   (((posix-seconds exact-integer?))

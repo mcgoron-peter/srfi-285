@@ -24,7 +24,7 @@
               (seconds seconds (- seconds 1)))
              ((not (negative? nanoseconds))
               (make-moment* seconds nanoseconds)))
-         (do ((nanoseconds nanoseconds (- nanoseconds #e1e9))
+         (do ((nanoseconds new-nanoseconds (- nanoseconds #e1e9))
               (seconds seconds (+ seconds 1)))
              ((< nanoseconds #e1e9)
               (make-moment* seconds nanoseconds)))))))

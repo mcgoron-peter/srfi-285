@@ -310,8 +310,8 @@
     (test-equal 01 (timestamp-month timestamp))
     (test-equal 01 (timestamp-day timestamp))
     (test-equal 11 (timestamp-hour timestamp))
-    (test-equal 31 (timestamp-minute timestamp))
-    (test-equal 00 (timestamp-second timestamp))
+    (test-equal 59 (timestamp-minute timestamp))
+    (test-equal 31 (timestamp-second timestamp))
     (test-equal 0 (timestamp-nanosecond timestamp))))
 
 (test-group "Timestamp constructors, getters"
