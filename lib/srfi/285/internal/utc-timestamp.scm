@@ -50,6 +50,9 @@
 (define utc-timezone (%utc-offset-timezone
                       (hours-delta 0)
                       "Etc/UTC"))
+(define gmt-timezone (%utc-offset-timezone
+                      (hours-delta 0)
+                      "Etc/GMT"))
 
 (define-checked (timestamp-ymd (timestamp timestamp?))
     (date-ymd (timestamp-date timestamp)))
@@ -93,9 +96,10 @@
 (define (moment->utc-timestamp moment timezone)
   ;; NOTE: Does not consider leap seconds.
   (let*-values (((offset) (utc-offset-timezone-delta timezone))
-                ((moment) (moment-add-seconds (normalize-time-to-seconds offset)
-                                             (time-delta-nanoseconds
-                                              offset)))
+                ((offset) (normalize-time-to-seconds offset))
+                ((moment) (moment-add-seconds moment
+                                              (time-delta-seconds offset)
+                                              (time-delta-nanoseconds offset)))
                 ((seconds) (moment-second moment))
                 ((nanoseconds) (moment-nanosecond moment))
                 ((minutes seconds) (floor/ seconds 60))

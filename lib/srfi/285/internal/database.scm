@@ -12,6 +12,10 @@
                 (hash-table-set! table utc-timezone-name utc-timezone))
               '("UTC" "Universal" "UCT" "Etc/UTC" "Zulu" "Etc/Zulu"
                 "Etc/UTC" "Etc/UCT" "Etc/Universal"))
+    (for-each (lambda (gmt-timezone-name)
+                (hash-table-set! table gmt-timezone-name gmt-timezone))
+              '("GMT" "GMT+0" "GMT-0" "GMT0" "Greenwich"
+                "Etc/GMT" "Etc/GMT+0" "Etc/GMT-0" "Etc/GMT0" "Etc/Greenwich"))
     (for-each (lambda (utc-offset-hour)
                 (let ((timezone (utc-offset-timezone
                                  (hours-delta utc-offset-hour))))
@@ -88,7 +92,7 @@
 (define (make-entry posix-start posix-end
                     offset dst?)
   (define offset-timezone
-    (utc-offset-timezone (convert-offset offset)))
+    (utc-offset-timezone (seconds-delta offset)))
   (define (posix-time->moment time)
     (and time
          (utc-timestamp->moment
@@ -111,16 +115,19 @@
 (define (update-tzdb-timezone! old-data timezone-path)
   ;; TODO: Handle the case of one entry.
   (let*-values (((header first transitions leap-seconds footer)
-                 (read-tzif-simple
-                  (string-append timezone-path
-                                 "/"
-                                 (tzdb-timezone-name old-data))))
+                 (read-tzif-simple timezone-path))
                 ((transitions)
                  ;; Convert transitions into POSIX time (aka UTC
                  ;; seconds).
-                 (remove-leap-seconds transitions leap-seconds))
+                 (remove-leap-seconds transitions
+                                      (tzif-leap-seconds-record-vector
+                                       leap-seconds)))
                 ((offset-ranges)
                  (make-vector (+ 1 (vector-length transitions)))))
+#|
+    (write (vector-map tzif-transition->datum transitions))
+    (newline)
+|#
     (vector-set! offset-ranges
                  0
                  (make-entry #f
@@ -205,10 +212,14 @@ Falling back to UTC.\n" (current-error-port))
   (define (try-/etc/localtime!)
     (let-values (((linked-to-file name)
                   (discover-/etc/localtime)))
-      (if (not name)
-          (try-TZ-environment-variable!)
-          (set! system-timezone-variable
-                (make-tzdb-timezone name linked-to-file)))))
+      (cond
+        ((not name) (try-TZ-environment-variable!))
+        (else
+         (set! system-timezone-variable
+               (hash-table-intern!
+                timezone-table
+                name
+                (lambda () (make-tzdb-timezone name linked-to-file))))))))
   (try-/etc/localtime!))
 
 (define (reload-timezone-data!)
@@ -223,9 +234,10 @@ Falling back to UTC.\n" (current-error-port))
            (lambda ()
              (hash-table-set! timezone-table
                               timezone-name
-                              #f))
+                              timezone-path))
            (lambda (old-data)
              ;; Update path, or update timezone object.
+             ;; Do nothing to UTC offset timezones.
              (cond
                ((string? old-data)
                 (hash-table-set! timezone-table

@@ -14,7 +14,7 @@
           utc-offset-timezone-delta
           utc-offset-timezone-name
 
-          utc-timezone
+          utc-timezone gmt-timezone
 
           timestamp-ymd
           timestamp-year timestamp-month timestamp-day
