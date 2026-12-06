@@ -80,7 +80,7 @@ to timezone change")
         (timestamp-search
          possible
          (lambda (entry)
-           (if (eqv? fold 0)
+           (if (eqv? fold 1)
                (raise-fold-error possible)
                possible))
          (lambda (previous next) possible)
