@@ -1,184 +1,196 @@
 ;;; SPDX-FileCopyrightText: 2026 Peter McGoron
 ;;; SPDX-License-Identifier: MIT
 
-;;; TODO: This code likely fails for DST/STD transitions in the
-;;; Southern Hemisphere, because the relationship between the
-;;; two in one calendar year is reversed from the North.
+;;; ;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Converting POSIX TZ string data into Scheme dates and clock-times.
+;;;
+;;; See <https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap08.html#tag_08>
+;;; ;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(define (month-week-day->rd year month week weekday)
-  (let* ((weekday (if (zero? weekday)
-                      7
-                      weekday))
-         (day (cond
-                ((= week 5)
-                 (last-in-month year month weekday))
-                (else
-                 (nth-in-month year month weekday week)))))
-    (date->rata-die (make-date year month day))))
+(define (convert-tzstring-day-to-iso day)
+  (if (= day 0)
+      7 ; Sunday
+      (- day 1)))
 
-(define (zero-based-day->date year zero-based-day)
-  (+ (date->rata-die (make-date year 1 1))
-     zero-based-day))
+(define (date+days date days)
+  (rata-die->date (+ (date->rata-die date) days)))
 
-(define (one-based-day->rd year one-based-day)
-  ;; From POSIX: https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap08.html#tag_08
-  ;;
-  ;; "That is, in all years-including leap years-February 28 is day 59
-  ;; and March 1 is day 60."
-  (if (<= one-based-day 59)
-      (+ (date->rata-die (make-date year 1 1))
-         (- one-based-day 1))
-      (+ (date->rata-die (make-date year 3 1))
-         (- one-based-day 60))))
+(define (tz-julian-without-leap-day->date year date)
+  (let ((ordinal (tz-julian-without-leap-day:date date)))
+    (if (<= ordinal 59)
+        (date+days (make-date year 1 1) ordinal)
+        (date+days (make-date year 3 1) (- ordinal 60)))))
 
-(define (tz-offset->seconds offset)
-  (* (if (tz-offset-sign-negative? offset)
-         -1
-         1)
-     (+ (* (tz-offset-hour offset) 60 60)
-        (* (tz-offset-minute offset) 60)
-        (tz-offset-second offset))))
+(define (tz-month-week-day->date year date)
+  (let* ((week (tz-month-week-day:week date))
+         (month (tz-month-week-day:month date))
+         (day (convert-tzstring-day-to-iso
+               (tz-month-week-day:day date))))
+    (if (= week 5) ; last week
+        (make-date year month (last-in-month year month day))
+        (make-date year month (nth-in-month year month week day)))))
 
-(define epoch
-  (date->rata-die (make-date 1970 1 1)))
+(define (tzstring-offset->time-delta offset)
+  (let ((sign (if (tz-offset-sign-negative? offset)
+                  1
+                  -1)))
+    (time-delta+
+     (hours-delta (* sign (tz-offset-hour offset)))
+     (minutes-delta (* sign (tz-offset-minute offset)))
+     (seconds-delta (* sign (tz-offset-second offset))))))
 
-(define (transition-local year transition)
-  ;; Calculate the transition time in local UNIX time.
-  (let* ((date (tz-transition-date transition))
-         (time (tz-transition-time transition))
-         (rd (cond
-               ((tz-julian-with-leap-day? date)
-                (zero-based-day->rd year
-                                    (tz-julian-with-leap-day:date date)))
-               ((tz-julian-without-leap-day? date)
-                (one-based-day->rd year
-                                   (tz-julian-without-leap-day:date date)))
-               ((tz-month-week-day? date)
-                (month-week-day->rd year
-                                    (tz-month-week-day:month date)
-                                    (tz-month-week-day:week date)
-                                    (tz-month-week-day:day date)))
-               (else (error "internal error: invalid date" date))))
-         (rd (- rd epoch))
-         (time-seconds (tz-offset->seconds time)))
-    (+ (* rd 60 60 24) time-seconds)))
+(define (tzstring-transition year change tzstring-offset)
+  ;; Convert TZ string transition information into the date and clock-time
+  ;; of the transition, in the local timezone.
+  (let* ((date (tz-transition-date change))
+         (time (tz-transition-time change))
+         (time
+          (make-clock-time (tz-offset-hour time)
+                           (tz-offset-minute time)
+                           (tz-offset-second time)))
+         (offset (tzstring-offset->time-delta tzstring-offset)))
+    (define (make date)
+      (make-timestamp* date time (utc-offset-timezone offset) 0))
+    (cond
+      ((tz-julian-with-leap-day? date)
+       (make (date+days (make-date year 1 1)
+                        (tz-julian-with-leap-day:date date))))
+      ((tz-julian-without-leap-day? date)
+       (make (tz-julian-without-leap-day->date year date)))
+      ((tz-month-week-day? date)
+       (make (tz-month-week-day->date year date)))
+      (else
+       (raise (condition
+               (make-assertion-violation)
+               (make-who-condition 'tzstring-transition)
+               (make-irritants-condition
+                (list year change tzstring-offset))))))))
 
-(define (add-offset unix offset)
-  (+ unix
-     (* (time-delta-hours offset) 60 60)
-     (* (time-delta-minutes offset) 60)
-     (time-delta-seconds offset)))
+;;; ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Searching for a DST transition giving the automatically generated
+;;; transitions.
+;;;
+;;; This is complicated because we really need to find *two* entries,
+;;; in order to resolve timezone folds. (If a nation really wanted to
+;;; troll me, set up your national timezones to have a fold value
+;;; greater than one.) We cannot binary search because the search space
+;;; is infinite.
+;;;
+;;; Further, the order of the DST→STD and STD→DST transitions are
+;;; different depending if one is in the Northern Hemisphere (US, EU)
+;;; or the Southern Hemisphere (Chile, AU).
+;;;
+;;; All of this complexity is handled using a “DST cursor” object. This
+;;; allows us to traverse the infinite list of timezone transitions
+;;; while abstracting over which transition actually occurs.
+;;;
+;;; The DST cursor contains the current year, if it is the first or second
+;;; transition in the year, and if the rules are for the Northern or
+;;; Southern Hemisphere. Note that TZ strings cannot cope with multiple
+;;; DST transitions in the same year (Western Sahara). The North/South
+;;; rules are calculated by the ordering of the transitions in the TZ
+;;; string and are not calculated from the actual geographic location of
+;;; the timezone.
 
-(define (transition-unix offset year transition)
-  (let ((local (transition-local year transition)))
-    ;; Reverse the UTC offset.
-    (add-offset local (time-delta-negate offset))))
+(define-record-type <dst-cursor>
+  (dst-cursor tzrule year transition northern?)
+  dst-cursor?
+  (tzrule dst-cursor-tzrule)
+  (year dst-cursor-year)
+  (transition dst-cursor-transition)
+  (northern? dst-transition-northern?))
 
-(define (in-offset time year subindex dst->std std->dst
-                   dst-offset std-offset)
-  #| Check if the local time is in the subrange.
+(define (dst->std-transition cursor)
+  (tzstring-transition (dst-cursor-year cursor)
+                       (tz-string-change-to-std
+                        (dst-cursor-tzrule cursor))
+                       (tz-string-dstoffset
+                        (dst-cursor-tzrule cursor))))
 
-Year describes the year that the center DST and STD transitions occur.
-The subindex will shift forward or backward one transition. For instance,
-+1 will be the range between the STD transition of this year and the
-DST transition of the next. +2 is equivalent to +1 to year, +0 to subindex.
+(define (std->dst-transition cursor)
+  (tzstring-transition (dst-cursor-year cursor)
+                       (tz-string-change-to-dst
+                        (dst-cursor-tzrule cursor))
+                       (tz-string-stdoffset
+                        (dst-cursor-tzrule cursor))))
 
-DST->STD and STD->DST are functions that take a year and return the
-appropriate time.
+(define (transitions-to-dst? cursor)
+  (let ((northern? (dst-transition-northern? cursor))
+        (transition (dst-cursor-transition cursor)))
+    (or (and northern? (= transition 1))
+        (and (not northern?) (= transition 0)))))
 
-For a given year:
+(define (first-transition cursor)
+  (if (dst-transition-northern? cursor)
+      (std->dst-transition cursor)
+      (dst->std-transition cursor)))
 
- subindex=-1                 subindex=0          subindex=1
-                 [year start]                   [year end]
-DST->STD              STD->DST        DST->STD                DST->STD
+(define (second-transition cursor)
+  (if (dst-transition-northern? cursor)
+      (dst->std-transition cursor)
+      (std->dst-transition cursor)))
 
-This code has to account for the fact that there are invalid local
-timestamps. For example, 2:00 AM is an invalid timestamp during the
-transition from EST to EDT. When it returns #f, then it has detected
-that the local timestamp is impossible.
-|#
-  (let*-values (((year+ new-subindex) (truncate/ subindex 2))
-                ((year) (+ year year+)))
-    (case subindex
-      ((-1)
-       (let ((std-transition (dst->std (- year 1) std-offset))
-             (dst-transition (std->dst year std-offset)))
-         (cond
-           ((< time (dst->std (- year 1) std-offset)) -1)
-           ((< time (dst->std (- year 1) dst-offset)) #f)
-           ((<= (std->dst year std-offset) time) 1)
-           (else 0))))
-      ((0)
-       (cond
-         ((< time (std->dst year std-offset)) -1)
-         ((< time (std->dst year dst-offset)) #f)
-         ((<= (dst->std year dst-offset) time) 1)
-         (else 0)))
-      ((1)
-       (cond
-         ((< time (dst->std year dst-offset)) -1)
-         ((< time (dst->std year std-offset)) #f)
-         ((<= (std->dst (+ year 1) std-offset) time) 1)
-         (else 0)))
-      (else (error "invalid subindex" subindex)))))
+(define (transition-here cursor)
+  (cond
+    ((or (and (dst-transition-northern? cursor)
+              (= 0 (dst-cursor-transition cursor)))
+         (= 1 (dst-cursor-transition cursor)))
+     (std->dst-transition cursor))
+    ((or (and (dst-transition-northern? cursor)
+              (= 1 (dst-cursor-transition cursor)))
+         (= 0 (dst-cursor-transition cursor)))
+     (dst->std-transition cursor))
+    (else
+     (raise (condition (make-assertion-violation)
+                       (make-who-condition 'transition-here)
+                       (make-irritants-condition
+                        (list cursor)))))))
 
-(define (calculate-year time)
-  (let ((days-since-1970 (floor/ time (* 60 60 24))))
-    (date-year (rata-die->date (+ days-since-1970 epoch)))))
+(define (next-cursor cursor)
+  ;; Create a cursor for the next transition: either the next transition
+  ;; of the year, or the first transition of the next year.
+  (let ((transition (dst-cursor-transition cursor))
+        (year (dst-cursor-year cursor)))
+    (dst-cursor (dst-cursor-tzrule cursor)
+                (if (= transition 1)
+                    (+ year 1)
+                    year)
+                (if (= transition 1)
+                    0
+                    1)
+                (dst-transition-northern? cursor))))
 
-(define (offset-rule time year subindex
-                     dst->std std->dst
-                     dst-offset std-offset
-                     dst-designation std-designation)
-  (let*-values (((year+ subindex) (truncate/ subindex 2))
-                ((year) (+ year year+))
-                ((change) (in-offset time year subindex
-                                     dst->std std->dst
-                                     dst-offset std-offset)))
-    (if (eqv? change 0)
-        (vector
-         (case subindex
-           ((0) (time-range (std->dst year dst-offset)
-                            (dst->std year dst-offset)
-                            dst-offset
-                            #t
-                            dst-designation))
-           ((1) (time-range (dst->std year std-offset)
-                            (std->dst (+ year 1) std-offset)
-                            std-offset
-                            #f
-                            std-designation))
-           ((-1) (time-range (dst->std (- year 1) std-offset)
-                             (std->dst year std-offset)
-                             std-offset
-                             #f
-                             std-designation))))
-        '#())))
+(define (previous-cursor cursor)
+  ;; Create a cursor for the previous transition: either the previous
+  ;; transition of the year, or the last transition of the previous year.
+  (let ((transition (dst-cursor-transition cursor))
+        (year (dst-cursor-year cursor)))
+    (dst-cursor (dst-cursor-tzrule cursor)
+                (if (= transition 0)
+                    (- year 1)
+                    year)
+                (if (= transition 0)
+                    1
+                    0)
+                (dst-transition-northern? cursor))))
 
-(define (find-an-offset-rule local-time dst->std std->dst
-                             dst-offset std-offset)
-  (let loop ((year (calculate-year local-time))
-             (subindex 0))
-    #;(write (list year subindex
-                   local-time
-                   ':
-                   (dst->std (- year 1) dst-offset)
-                   (std->dst year std-offset)
-                   (dst->std year dst-offset)
-                   (std->dst (+ year 1) std-offset)))
-    #;(newline)
-    (case (in-offset local-time year subindex
-                     dst->std std->dst
-                     dst-offset std-offset)
-      ((0) (values year subindex))
-      ((-1) (case subindex
-              ((0) (loop year -1))
-              ((-1) (loop (- year 1) 1))
-              ((1) (loop year 0))))
-      ((1) (case subindex
-             ((0) (loop year 1))
-             ((-1) (loop year 0))
-             ((1) (loop (+ year 1) -1))))
-      ((#f) (values year subindex))    ; Dummy return
-      (else => (lambda (x)
-                 (error "invalid adjustment" x))))))
+(define (entry-here cursor)
+  ;; Get a synthetic TZDB entry object from the current transition.
+  (let* ((timestamp-here (transition-here cursor))
+         (timestamp-next (timestamp-here (next-cursor cursor)))
+         (moment-here (utc-timestamp->moment timestamp-here))
+         (moment-next (utc-timestamp->moment timestamp-next)))
+    (tzdb-entry moment-here moment-next
+                timestamp-here timestamp-next
+                (utc-offset-timezone-delta
+                 (timestamp-timezone timestamp-here))
+                (transitions-to-dst? cursor))))
+
+(define (northern-hemisphere-dst-rules? tzrule)
+  ;; NOTE: transition and northern? fields of cursor are not used here.
+  (let* ((cursor (dst-cursor tzrule 2000 0 #t))
+         (std->dst (dst->std-transition cursor))
+         (dst->std (std->dst-transition cursor)))
+    (moment<?
+     (utc-timestamp->moment std->dst)
+     (utc-timestamp->moment dst->std))))

@@ -11,68 +11,44 @@
   (timezone timestamp-timezone)
   (fold timestamp-fold))
 
-(define (timestamp-ymd timestamp)
-    (unless (timestamp? timestamp)
-        (error "timestamp-ymd called with invalid parameters" timestamp))
+(define-typed (timestamp-ymd (timestamp timestamp?))
     (date-ymd (timestamp-date timestamp)))
-
-(define (timestamp-year timestamp)
-    (unless (timestamp? timestamp)
-        (error "timestamp-year called with invalid parameters" timestamp))
+(define-typed (timestamp-year (timestamp timestamp?))
     (date-year (timestamp-date timestamp)))
-
-(define (timestamp-month timestamp)
-    (unless (timestamp? timestamp)
-        (error "timestamp-month called with invalid parameters" timestamp))
+(define-typed (timestamp-month (timestamp timestamp?))
     (date-month (timestamp-date timestamp)))
-
-(define (timestamp-day timestamp)
-    (unless (timestamp? timestamp)
-        (error "timestamp-day called with invalid parameters" timestamp))
+(define-typed (timestamp-day (timestamp timestamp?))
     (date-day (timestamp-date timestamp)))
 
-(define (timestamp-clock-values timestamp)
-    (unless (timestamp? timestamp)
-        (error "timestamp-clock-values called with invalid parameters" timestamp))
+(define-typed (timestamp-clock-values (timestamp timestamp?))
     (clock-time-values (timestamp-clock-time timestamp)))
-
-(define (timestamp-hour timestamp)
-    (unless (timestamp? timestamp)
-        (error "timestamp-hour called with invalid parameters" timestamp))
+(define-typed (timestamp-hour (timestamp timestamp?))
     (clock-time-hour (timestamp-clock-time timestamp)))
-
-(define (timestamp-minute timestamp)
-    (unless (timestamp? timestamp)
-        (error "timestamp-minute called with invalid parameters" timestamp))
+(define-typed (timestamp-minute (timestamp timestamp?))
     (clock-time-minute (timestamp-clock-time timestamp)))
-
-(define (timestamp-second timestamp)
-    (unless (timestamp? timestamp)
-        (error "timestamp-second called with invalid parameters" timestamp))
+(define-typed (timestamp-second (timestamp timestamp?))
     (clock-time-second (timestamp-clock-time timestamp)))
-
-(define (timestamp-nanosecond timestamp)
-    (unless (timestamp? timestamp)
-        (error "timestamp-nanosecond called with invalid parameters" timestamp))
+(define-typed (timestamp-nanosecond (timestamp timestamp?))
     (clock-time-nanosecond (timestamp-clock-time timestamp)))
 
-(define make-timestamp
-  (case-lambda
-    ((timezone year month day hour minute second)
-     (date+clock-time->timestamp (make-date year month day)
-                                 (make-clock-time hour minute second)
-                                 timezone
-                                 0))
-    ((timezone year month day hour minute second nanosecond)
-     (date+clock-time->timestamp (make-date year month day)
-                                 (make-clock-time hour minute second nanosecond)
-                                 timezone
-                                 0))
-    ((timezone year month day hour minute second nanosecond fold)
-     (date+clock-time->timestamp (make-date year month day)
-                                 (make-clock-time hour minute second nanosecond)
-                                 timezone
-                                 fold))))
+(define-case-typed make-timestamp
+  ((timezone year month day hour minute second)
+   (make-timestamp timezone year month day hour minute second 0 0))
+  ((timezone year month day hour minute second nanosecond)
+   (make-timestamp timezone year month day hour minute second nanosecond 0))
+  (((timezone timezone?)
+    (year exact-integer?)
+    (month (lambda (x) (and (exact-integer? x) (<= 1 x 12))))
+    (day exact-integer?)
+    (hour (lambda (x) (and (exact-integer? x) (<= 0 x 23))))
+    (minute (lambda (x) (and (exact-integer? x) (<= 0 x 59))))
+    (second (lambda (x) (and (exact-integer? x) (<= 0 x 59))))
+    (nanosecond (lambda (x) (and (rational? x) (exact? x) (<= 0 x #e1e9))))
+    (fold (lambda (x) (and (exact-integer? x) (<= 0 x 1)))))
+   (date+clock-time->timestamp (make-date year month day)
+                               (make-clock-time hour minute second nanosecond)
+                               timezone
+                               fold)))
 
 (define unix-epoch-rd (date->rata-die (make-date 1970 1 1)))
 

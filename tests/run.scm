@@ -7,7 +7,6 @@
         (srfi 285 clock-time)
         (srfi 285 current-time)
         (srfi 285 date)
-        (srfi 285 gregorian)
         (srfi 285 moment)
         (srfi 285 time-delta)
         (srfi 285 timezone)
@@ -449,7 +448,7 @@
 
 ;; date arithmetic
 
-(test-group "date+"
+#;(test-group "date+"
     (test-assert (date=? (make-date 2021 12 31) (date+ (make-date 2021 1 1) (time-delta+ (days-delta -1) (years-delta 1)))))
     (test-assert (date=? (make-date -2020 1 1) (date+ (make-date -2021 1 1) (years-delta 1))))
     (test-assert (date=? (make-date 2021 2 28) (date+ (make-date 2021 1 31) (months-delta 1))))

@@ -2,17 +2,45 @@
 ;;; SPDX-License-Identifier: MIT
 
 (define-library (srfi 285 timestamp)
-  (import (srfi 285 internal timestamp))
-  (export make-timestamp date+clock-time->timestamp
-          timestamp? moment->timestamp timestamp->moment
+  (import (scheme base)
+          (scheme case-lambda)
+          (srfi 288)
+          (srfi 285 date)
+          (srfi 285 clock-time)
+          (srfi 285 internal utc-timestamp)
+          (srfi 285 internal moment-to-timestamp)
+          (srfi 285 internal timestamp-to-moment)
+          (srfi 285 internal moment)
+          (srfi 285 internal utc-timestamp)
+          (srfi 285 internal database)
+          (srfi 285 internal define-checked)
+          (srfi 285 tzdb)
+          (srfi 285 time-delta)
+          (srfi 285 timezone))
+  (export timestamp-condition? condition-timestamp
+          invalid-fold-error? invalid-timestamp-error?
+          ambiguous-offset-error?
+          ambiguous-offset-error:previous-offset
+          ambiguous-offset-error:next-offset
+          ambiguous-offset-error:previous-offset-is-dst?
+          ambiguous-offset-error:next-offset-is-dst?
+          make-timestamp
+          date+clock-time->timestamp
           timestamp-in-timezone
-          posix-time->utc-timestamp timestamp->utc-posix-time
-          timestamp-date timestamp-ymd
-          timestamp-year timestamp-month timestamp-day
-          timestamp-clock-time timestamp-clock-values
-          timestamp-hour timestamp-minute timestamp-second
-          timestamp-timezone
-          timestamp-fold
+          coerce-to-valid-timestamp
+          invalid-timestamp?
+          moment->timestamp timestamp->moment
+          timestamp->utc-posix-time
           timestamp-timezone-offset
-          timestamp-timezone-abbreviation timestamp-timezone-dst?
-          timestamp->iso-8601))
+          timestamp-timezone-dst?
+          timestamp->iso-8601
+          timestamp?
+          timestamp-date
+          timestamp-ymd
+          timestamp-year timestamp-month timestamp-day
+          timestamp-hour timestamp-minute timestamp-second
+          timestamp-clock-values
+          timestamp-nanosecond
+          timestamp-timezone
+          timestamp-fold)
+  (include "timestamp.scm"))

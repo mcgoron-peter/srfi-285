@@ -2,7 +2,22 @@
 ;;; SPDX-License-Identifier: MIT
 
 (define-library (srfi 285 timezone)
-  (import (srfi 285 internal database))
-  (export timezone? utc-timezone utc-offset-timezone
+  (import (scheme base)
+          (srfi 285 internal define-checked)
+          (srfi 285 internal database)
+          (srfi 285 internal utc-timestamp))
+  (export timezone?
+          utc-timezone
+          utc-offset-timezone
           timezone-tzdb-name
-          system-timezone))
+          system-timezone)
+  (begin
+    (define (timezone? x)
+      (or (utc-offset-timezone? x)
+          (tzdb-timezone? x)))
+    (define (system-timezone)
+      system-timezone-variable)
+    (define-checked (timezone-tzdb-name (tz timezone?))
+      (if (utc-offset-timezone? tz)
+          (utc-offset-timezone-name tz)
+          (tzdb-timezone-name tz)))))
