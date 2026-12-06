@@ -44,18 +44,16 @@
 (define-checked (date-ymd (d date?))
   (values (date-year d) (date-month d) (date-day d)))
 
-
 (define-checked (date-iso-weekday (date date?))
-  (define (date-weekday d)
-    (call-with-values
-      (lambda () (date-ymd date))
-      (lambda (year month day)
-        (let ((num (zeller-congruence year month day)))
-          ;; Zeller's congruence returns 0 as saturday, need to shift so that 0 is sunday
-          (floor-remainder (+ num 6) 7)))))
-  (let ((weekday (date-weekday date)))
-    ;; conver from [0 sunday,  6  saturday] to [1 monday, 7 sunday]
-    (if (= 0 weekday) 7 weekday)))
+  (let*-values (((year month day) (date-ymd date))
+                ((num) (zeller-congruence year month day))
+                ;; Zeller's congruence returns 0 as saturday,
+                ;; need to shift so that 0 is sunday
+                ((num) (floor-remainder (+ num 6) 7)))
+    ;; convert from [0 sunday,  6  saturday] to [1 monday, 7 sunday]
+    (if (zero? num)
+        7
+        num)))
 
 ;; https://en.wikipedia.org/wiki/Zeller%27s_congruence
 (define (zeller-congruence year month day)
@@ -76,12 +74,16 @@
      7)))
 
 (define (days-since-year-start date)
-  (define-values (year month day) (date-ymd date))
-  (let loop ((days 0)
-             (i 1))
-    (if (= i month)
-        (+ days day)
-        (loop (+ (days-in-month year month) days) (+ i 1)))))
+  (let*-values (((year month day) (date-ymd date))
+                ((month-days) (vector-ref '#(0 31 59 90
+                                             120 151 181 212
+                                             243 273 304 334)
+                                          (- month 1)))
+                ((days) (+ month-days day)))
+    (cond
+      ((< month 3) days)
+      ((leap-year? year) (+ days 1))
+      (else days))))
 
 (define (apply-days-after-year-start year days)
   (let loop ((days days)
@@ -91,15 +93,63 @@
           (loop (- days d) (+ 1 month))
           (make-date* year month d)))))
 
-(define-checked (date-iso-week (date date?))
-  (call-with-values
-    (lambda () (date-iso-week* date))
-    (lambda (year week) week)))
-
 (define-checked (date-iso-week-year (date date?))
-  (call-with-values
-    (lambda () (date-iso-week* date))
-    (lambda (year week) year)))
+  (let-values (((year month day) (date-ymd date)))
+    ;; The first week of the year is the one with January 4th in it.
+    ;; Take care of the easy cases first.
+    (cond
+      ((< 1 month 12) year)
+      ((and (= month 1) (< day 4))
+       ;; January 3rd is in the previous year if it appears on a
+       ;; Sunday. January 2nd is in the previous year if it appears on
+       ;; a Saturday or Sunday. January 1st is in the previus year if
+       ;; it appears on a Friday, Saturday, or Sunday.
+       (let ((weekday (date-iso-weekday date)))
+         (cond
+           ((or (and (= day 3) (= weekday 7))
+                (and (= day 2) (>= weekday 6))
+                (and (= day 1) (>= weekday 5)))
+            (- year 1))
+           (else year))))
+      ((and (= month 12) (>= day 29))
+       ;; December 29th is in the previous year if it falls on a
+       ;; Monday. December 30th is in the previous year if it falls on
+       ;; a Monday or Tuesday. Decmeber 31st is in the previous year if it
+       ;; falls on a Monday, Tuesday, or Wednesday.
+       (let ((weekday (date-iso-weekday date)))
+         (cond
+           ((or (and (= day 29) (= weekday 1))
+                (and (= day 30) (<= weekday 2))
+                (and (= day 31) (<= weekday 3)))
+            (+ year 1))
+           (else year))))
+      (else year))))
+
+(define (weeks-of-iso-year year)
+  (define (week-of-december-31st year)
+    (modulo (+ year
+               (floor-quotient year 4)
+               (- (floor-quotient year 100))
+               (floor-quotient year 400))
+            7))
+  (let ((this-year (week-of-december-31st year))
+        (prev-year (week-of-december-31st (- year 1))))
+    (if (or (= this-year 4) (= prev-year 3))
+        53
+        52)))
+
+(define-checked (date-iso-week (date date?))
+  (let* ((year (date-year date))
+         (day (days-since-year-start date))
+         (weekday (date-iso-weekday date))
+         (week (floor-quotient (+ 10 (- day weekday))
+                               7)))
+    (if (zero? week)
+        (weeks-of-iso-year (- year 1))
+        (let ((weeks (weeks-of-iso-year year)))
+          (if (> week weeks)
+              1
+              week)))))
 
 ;; returns two values -- week year and week number for the given date
 (define (date-iso-week* date)
