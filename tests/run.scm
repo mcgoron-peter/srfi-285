@@ -188,86 +188,14 @@
       (test-equal 2 s)
       (test-equal 100 ns)))
 
-;; moment
-
-(test-group "Moment constructors, getters"
-    (test-assert (moment? (make-moment (make-date 2025 1 1) 100)))
-    (test-error (make-moment #f 100))
-    (test-error (make-moment (make-date 2025 1 1) -1))
-    (test-error (make-moment (make-date 2025 1 1) 86401))
-
-    (test-assert (date=? (make-date 2025 1 1) (moment-date (make-moment (make-date 2025 1 1) 1))))
-    (test-equal 1 (moment-second-of-day (make-moment (make-date 2025 1 1) 1))))
-
-(test-group "moment->tai64n-bytevector"
-  (test-equal "1969-12-31 23:59:59.00000000 TAI"
-              #u8(#x3f #xff #xff #xff #xff #xff #xff #xff #x00 #x00 #x00 #x00)
-              (moment->tai64n-bytevector (make-moment (make-date 1969 12 31) 86399)))
-  (test-equal "1970-01-01 00:00:00.00000000 TAI"
-              #u8(#x40 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00)
-              (moment->tai64n-bytevector (make-moment (make-date 1970 01 01) 0)))
-  (test-equal "1992-06-02 08:07:09.123456789 TAI"
-              #u8(#x40 #x00 #x00 #x00 #x2a #x2b #x2c #x2D #x07 #x5B #xCD #x15)
-              (moment->tai64n-bytevector (make-moment (make-date 1992 06 02)
-                                               (+ (* 8 60 60)
-                                                  (* 7 60)
-                                                  9)
-                                               #e123456789))))
-
-(test-group "tai64n-bytevector->moment"
-  (test-assert "1969-12-31 23:59:59.00000000 TAI"
-               (moment=? (make-moment (make-date 1969 12 31) 86399)
-                         (tai64n-bytevector->moment
-                          #u8(#x3f #xff #xff #xff #xff #xff #xff #xff 0 0 0 0))))
-  (test-assert "1970-01-01 00:00:00.00000000 TAI"
-               (moment=? (make-moment (make-date 1970 01 01) 0)
-                         (tai64n-bytevector->moment
-                         #u8(#x40 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00 #x00))))
-  (test-assert "1992-06-02 08:07:09.123456789 TAI"
-               (moment=?
-                (make-moment (make-date 1992 06 02)
-                                               (+ (* 8 60 60)
-                                                  (* 7 60)
-                                                  9)
-                                               #e123456789)
-                (tai64n-bytevector->moment
-                 #u8(#x40 #x00 #x00 #x00 #x2a #x2b #x2c #x2D
-                     #x07 #x5B #xCD #x15)))))
-
-(test-group "moment->tai64n-string"
-  (test-equal "1969-12-31 23:59:59.00000000 TAI"
-              "@3fffffffffffffff00000000"
-              (moment->tai64n-string (make-moment (make-date 1969 12 31) 86399)))
-  (test-equal "1970-01-01 00:00:00.00000000 TAI"
-              "@400000000000000000000000"
-              (moment->tai64n-string (make-moment (make-date 1970 01 01) 0)))
-  (test-equal "1992-06-02 08:07:09.123456789 TAI"
-              "@400000002a2b2c2d075bcd15"
-              (moment->tai64n-string (make-moment (make-date 1992 06 02)
-                                               (+ (* 8 60 60)
-                                                  (* 7 60)
-                                                  9)
-                                               #e123456789))))
-
-(test-group "tai64n-string->moment"
-  (test-assert "1969-12-31 23:59:59.00000000 TAI"
-               (moment=? (make-moment (make-date 1969 12 31) 86399)
-                         (tai64n-string->moment
-                          "@3fffffffffffffff00000000")))
-  (test-assert "1970-01-01 00:00:00.00000000 TAI"
-               (moment=? (make-moment (make-date 1970 01 01) 0)
-                         (tai64n-string->moment
-                          "@400000000000000000000000")))
-  (test-assert "1992-06-02 08:07:09.123456789 TAI"
-               (moment=?
-                (make-moment (make-date 1992 06 02)
-                                               (+ (* 8 60 60)
-                                                  (* 7 60)
-                                                  9)
-                                               #e123456789)
-                (tai64n-string->moment "@400000002a2b2c2d075bcd15"))))
-
 (test-group "Moment comparators"
+  (define (make-moment date second)
+    (let*-values (((minute second) (floor/ second 60))
+                  ((hour minute) (floor/ minute 60)))
+      (timestamp->moment (date+clock-time->timestamp
+                          date
+                          (make-clock-time hour minute second)
+                          utc-timezone))))
     (test-assert "not moment=? 1" (not (moment=? (make-moment (make-date 2024 1 1) 1) (make-moment (make-date 2025 1 1) 1))))
     (test-assert "not moment=? 2" (not (moment=? (make-moment (make-date 2025 1 1) 2) (make-moment (make-date 2025 1 1) 1))))
     (test-assert "moment=?" (moment=? (make-moment (make-date 2025 1 1) 1) (make-moment (make-date 2025 1 1) 1)))
@@ -295,6 +223,96 @@
     (test-assert "moment>=? 3" (moment>=? (make-moment (make-date 2025 1 1) 1) (make-moment (make-date 2025 1 1) 1)))
     (test-assert "not moment>=? 1" (not (moment>=? (make-moment (make-date 2025 1 1) 1) (make-moment (make-date 2026 1 1) 1))))
     (test-assert "not moment>=? 2" (not (moment>=? (make-moment (make-date 2025 1 1) 1) (make-moment (make-date 2025 1 1) 2)))))
+
+(test-group "moment add only seconds"
+  (let* ((moment (timestamp->moment (date+clock-time->timestamp
+                                     (make-date 2026 01 01)
+                                     (make-clock-time 12 00 00)
+                                     utc-timezone)))
+         (moment (moment-add-seconds 60))
+         (timestamp (moment->timestamp moment utc-timezone)))
+    (test-equal 2026 (timestamp-year timestamp))
+    (test-equal 01 (timestamp-month timestamp))
+    (test-equal 01 (timestamp-day timestamp))
+    (test-equal 12 (timestamp-hour timestamp))
+    (test-equal 01 (timestamp-minute timestamp))
+    (test-equal 00 (timestamp-second timestamp))
+    (test-equal 0 (timestamp-nanosecond timestamp))))
+
+(test-group "moment add seconds and nanoseconds"
+  (let* ((moment (timestamp->moment (date+clock-time->timestamp
+                                     (make-date 2026 01 01)
+                                     (make-clock-time 12 00 00)
+                                     utc-timezone)))
+         (moment (moment-add-seconds 60 1000))
+         (timestamp (moment->timestamp moment utc-timezone)))
+    (test-equal 2026 (timestamp-year timestamp))
+    (test-equal 01 (timestamp-month timestamp))
+    (test-equal 01 (timestamp-day timestamp))
+    (test-equal 12 (timestamp-hour timestamp))
+    (test-equal 01 (timestamp-minute timestamp))
+    (test-equal 00 (timestamp-second timestamp))
+    (test-equal 1000 (timestamp-nanosecond timestamp))))
+
+(test-group "moment subtract only seconds"
+  (let* ((moment (timestamp->moment (date+clock-time->timestamp
+                                     (make-date 2026 01 01)
+                                     (make-clock-time 12 00 00)
+                                     utc-timezone)))
+         (moment (moment-add-seconds -30))
+         (timestamp (moment->timestamp moment utc-timezone)))
+    (test-equal 2026 (timestamp-year timestamp))
+    (test-equal 01 (timestamp-month timestamp))
+    (test-equal 01 (timestamp-day timestamp))
+    (test-equal 11 (timestamp-hour timestamp))
+    (test-equal 59 (timestamp-minute timestamp))
+    (test-equal 30 (timestamp-second timestamp))
+    (test-equal 0 (timestamp-nanosecond timestamp))))
+
+(test-group "moment subtract seconds and nanoseconds"
+  (let* ((moment (timestamp->moment (date+clock-time->timestamp
+                                     (make-date 2026 01 01)
+                                     (make-clock-time 12 00 00)
+                                     utc-timezone)))
+         (moment (moment-add-seconds -30 -1))
+         (timestamp (moment->timestamp moment utc-timezone)))
+    (test-equal 2026 (timestamp-year timestamp))
+    (test-equal 01 (timestamp-month timestamp))
+    (test-equal 01 (timestamp-day timestamp))
+    (test-equal 11 (timestamp-hour timestamp))
+    (test-equal 59 (timestamp-minute timestamp))
+    (test-equal 29 (timestamp-second timestamp))
+    (test-equal 999999999 (timestamp-nanosecond timestamp))))
+
+(test-group "moment add seconds and subtract nanoseconds"
+  (let* ((moment (timestamp->moment (date+clock-time->timestamp
+                                     (make-date 2026 01 01)
+                                     (make-clock-time 12 00 00)
+                                     utc-timezone)))
+         (moment (moment-add-seconds 60 -1))
+         (timestamp (moment->timestamp moment utc-timezone)))
+    (test-equal 2026 (timestamp-year timestamp))
+    (test-equal 01 (timestamp-month timestamp))
+    (test-equal 01 (timestamp-day timestamp))
+    (test-equal 12 (timestamp-hour timestamp))
+    (test-equal 00 (timestamp-minute timestamp))
+    (test-equal 59 (timestamp-second timestamp))
+    (test-equal 999999999 (timestamp-nanosecond timestamp))))
+
+(test-group "moment subtract seconds and add nanoseconds"
+  (let* ((moment (timestamp->moment (date+clock-time->timestamp
+                                     (make-date 2026 01 01)
+                                     (make-clock-time 12 00 00)
+                                     utc-timezone)))
+         (moment (moment-add-seconds -30 #e1e9))
+         (timestamp (moment->timestamp moment utc-timezone)))
+    (test-equal 2026 (timestamp-year timestamp))
+    (test-equal 01 (timestamp-month timestamp))
+    (test-equal 01 (timestamp-day timestamp))
+    (test-equal 11 (timestamp-hour timestamp))
+    (test-equal 31 (timestamp-minute timestamp))
+    (test-equal 00 (timestamp-second timestamp))
+    (test-equal 0 (timestamp-nanosecond timestamp))))
 
 (test-group "Timestamp constructors, getters"
     (test-assert (timestamp? (make-timestamp (tz-timezone "Europe/Vilnius") 2020 1 1 10 0 0)))
