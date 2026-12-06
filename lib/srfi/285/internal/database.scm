@@ -101,9 +101,9 @@
         (moment-end (posix-time->moment posix-end)))
     (tzdb-entry moment-start
                 moment-end
-                (and moment-start (moment->utc-timestamp
+                (and moment-start (moment->utc-timestamp*
                                    moment-start))
-                (and moment-end (moment->utc-timestamp
+                (and moment-end (moment->utc-timestamp*
                                  moment-end))
                 offset
                 dst?)))
@@ -199,7 +199,7 @@ Falling back to UTC.\n" (current-error-port))
   (define (try-TZ-environment-variable!)
     (let ((env (get-environment-variable "TZ")))
       (cond
-        ((hash-table-contains? timezone-table env)
+        ((and env (hash-table-contains? timezone-table env))
          (set! system-timezone-variable (tz-timezone env)))
         (else (fall-back-to-UTC!)))))
   (define (try-/etc/localtime!)
@@ -226,11 +226,13 @@ Falling back to UTC.\n" (current-error-port))
                               #f))
            (lambda (old-data)
              ;; Update path, or update timezone object.
-             (if (string? old-data)
-                 (hash-table-set! timezone-table
-                                  timezone-name
-                                  timezone-path)
-                 (update-tzdb-timezone! old-data timezone-path)))))
+             (cond
+               ((string? old-data)
+                (hash-table-set! timezone-table
+                                 timezone-name
+                                 timezone-path))
+               ((tzdb-timezone? old-data)
+                (update-tzdb-timezone! old-data timezone-path))))))
           timezones))
      (set! last-refresh (current-moment))
      (find-system-timezone!))))
@@ -241,3 +243,5 @@ Falling back to UTC.\n" (current-error-port))
      (let ((delta (moment-difference (current-moment) last-refresh)))
        (when (>= (time-delta-seconds delta) 86400)
          (reload-timezone-data!))))))
+
+(reload-timezone-data!)

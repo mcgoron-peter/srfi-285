@@ -150,7 +150,6 @@ to timezone change")
       (else
        (timestamp-search
         timestamp
-        (lambda (entry)
         tzdb-entry-dst? ; Unambiguous
         (lambda (before after)
           (let ((fold (timestamp-fold timestamp)))
@@ -158,7 +157,7 @@ to timezone change")
                 (tzdb-entry-dst? before)
                 (tzdb-entry-dst? after))))
         (lambda (before after)
-          (raise-ambiguity-error timestamp before after))))))))
+          (raise-ambiguity-error timestamp before after)))))))
 
 (define (left-pad str c min-length)
   (define pad-size (max 0 (- min-length (string-length str))))

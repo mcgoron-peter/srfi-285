@@ -42,7 +42,10 @@
                                                 (unless (predicate argument)
                                                   (assertion-violation
                                                    (quote name)
-                                                   "incorrect type"
+                                                   (string-append
+                                                    "incorrect type for "
+                                                    (symbol->string
+                                                     (quote argument)))
                                                    argument))
                                                 ...
                                                 body ...)))))
