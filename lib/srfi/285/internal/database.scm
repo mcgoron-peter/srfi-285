@@ -143,7 +143,7 @@
                                (tzif-transition-offset last)
                                (tzif-transition-dst? last))))
     (do ((i 1 (+ i 1)))
-        (= i (- (vector-length offset-ranges) 1))
+        ((= i (- (vector-length offset-ranges) 1)))
       (let ((tzif-entry (vector-ref transitions (- i 1))))
         (vector-set! offset-ranges
                      i
