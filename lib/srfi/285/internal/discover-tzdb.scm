@@ -24,7 +24,7 @@
           (string-split str ":")))
     ((get-environment-variable "TZDIR")
      => list)
-    (else '("/usr/share/zoneinfo"))))
+    (else '("/usr/share/zoneinfo" "/etc/zoneinfo"))))
 
 (define string-comparator
   (make-comparator string? string=? string<? string-hash))
