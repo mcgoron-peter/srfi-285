@@ -91,7 +91,7 @@
     (let ((d (days-in-month year month)))
       (if (> days d)
           (loop (- days d) (+ 1 month))
-          (make-date* year month d)))))
+          (make-date* year month days)))))
 
 (define-checked (date-iso-week-year (date date?))
   (let-values (((year month day) (date-ymd date)))
