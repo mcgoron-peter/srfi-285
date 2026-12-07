@@ -113,7 +113,7 @@
                                    moment-start))
                 (and moment-end (moment->utc-timestamp*
                                  moment-end))
-                offset
+                (utc-offset-timezone-delta offset-timezone)
                 dst?)))
 
 (define (update-tzdb-timezone! old-data timezone-path)
@@ -220,10 +220,17 @@ Falling back to UTC.\n" (current-error-port))
         ((not name) (try-TZ-environment-variable!))
         (else
          (set! system-timezone-variable
-               (hash-table-intern!
+               (hash-table-ref
                 timezone-table
                 name
-                (lambda () (make-tzdb-timezone name linked-to-file))))))))
+                (lambda ()
+                  (make-tzdb-timezone name linked-to-file))
+                (lambda (value)
+                  (if (string? value)
+                      (let* ((entry (make-tzdb-timezone name value)))
+                        (hash-table-set! timezone-table name entry)
+                        entry)
+                      value))))))))
   (try-/etc/localtime!))
 
 (define (reload-timezone-data!)
