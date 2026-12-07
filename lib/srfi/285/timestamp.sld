@@ -24,24 +24,32 @@
           ambiguous-offset-error:next-offset
           ambiguous-offset-error:previous-offset-is-dst?
           ambiguous-offset-error:next-offset-is-dst?
+
           make-timestamp
           date+clock-time->timestamp
           timestamp-in-timezone
           coerce-to-valid-timestamp
-          invalid-timestamp?
           moment->timestamp timestamp->moment
+
+          invalid-timestamp?
+
           timestamp->utc-posix-time
+          posix-time->utc-timestamp
+          timestamp->iso-8601
+
+          timestamp?
           timestamp-timezone-offset
           timestamp-timezone-dst?
-          timestamp->iso-8601
-          timestamp?
+          timestamp-timezone
+          timestamp-fold
+
           timestamp-date
           timestamp-ymd
           timestamp-year timestamp-month timestamp-day
+
           timestamp-clock-time
           timestamp-hour timestamp-minute timestamp-second
-          timestamp-clock-values
           timestamp-nanosecond
-          timestamp-timezone
-          timestamp-fold)
+          timestamp-clock-values)
+
   (include "timestamp.scm"))
