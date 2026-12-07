@@ -92,6 +92,8 @@
   ;; NOTE: Does not consider leap seconds.
   (let*-values (((offset) (utc-offset-timezone-delta timezone))
                 ((offset) (normalize-time-to-seconds offset))
+                ;; Moments are POSIX seconds (UTC seconds), and hence
+                ;; we add the offset to get the local time.
                 ((moment) (moment-add-seconds moment
                                               (time-delta-seconds offset)
                                               (time-delta-nanoseconds offset)))
@@ -108,9 +110,12 @@
 (define (utc-timestamp->moment timestamp)
   (let-values (((h m s ns) (timestamp-clock-values timestamp)))
     (let* ((days (date->unix-days (timestamp-date timestamp)))
-           (offset (normalize-time-to-seconds
-                    (utc-offset-timezone-delta
-                     (timestamp-timezone timestamp))))
+           ;; Moments are in POSIX time (UTC seconds), so to convert
+           ;; to UTC time the negative of the offset has to be added.
+           (offset (time-delta-
+                    (normalize-time-to-seconds
+                     (utc-offset-timezone-delta
+                      (timestamp-timezone timestamp)))))
            (moment (make-moment* (+ (* 60 60 24 days)
                                     (* 60 60 h)
                                     (* 60 m)
