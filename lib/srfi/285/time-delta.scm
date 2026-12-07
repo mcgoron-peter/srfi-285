@@ -65,33 +65,19 @@
     (else (remake seconds nanoseconds)))))
 
 (define-checked (normalize-time-to-hours (delta time-delta?))
-  (define (remake hours minutes seconds nanoseconds)
-    (make-delta
-     (time-delta-years delta)
-     (time-delta-months delta)
-     (time-delta-weeks delta)
-     (time-delta-days delta)
-     hours
-     minutes
-     seconds
-     nanoseconds))
-  (define (remake* seconds nanoseconds)
-    (let*-values (((minutes seconds) (truncate/ seconds 60))
-                  ((hours minutes) (truncate/ minutes 24)))
-      (remake hours minutes seconds nanoseconds)))
-  (let*-values (((nanoseconds seconds)
-                 (roll-over-component (time-delta-nanoseconds delta)
-                                      (time-delta-seconds delta)
-                                      #e1e9))
-                ((seconds) (+ seconds (* 60 (time-delta-minutes delta))))
-                ((seconds) (+ seconds (* 60 60 (time-delta-hours delta)))))
-    (cond
-      ((zero? seconds)
-       (remake 0 0 0 nanoseconds))
-      ((and (negative? seconds) (positive? nanoseconds))
-       ;; Roll over nanoseconds sucht that all fields are negative.
-       (remake* (+ seconds 1) (- nanoseconds #e1e9)))
-      (else (remake* seconds nanoseconds)))))
+  (let ((delta (normalize-time-to-seconds delta)))
+    (let*-values (((minutes seconds) (truncate/ (time-delta-seconds delta)
+                                                60))
+                  ((hours minutes) (truncate/ minutes 60)))
+      (make-delta
+       (time-delta-years delta)
+       (time-delta-months delta)
+       (time-delta-weeks delta)
+       (time-delta-days delta)
+       hours
+       minutes
+       seconds
+       (time-delta-nanoseconds delta)))))
 
 (define (time-delta+ . dts)
     (define (sum-component getter)

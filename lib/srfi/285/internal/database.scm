@@ -100,7 +100,6 @@
       ((not time) #f)
       ((integer? time)
        (utc-timestamp->moment (posix-time->utc-timestamp time)))
-      ((moment? time) time)
       (else (assertion-violation 'make-entry "invalid time in entry" time))))
   (define (moment->utc-timestamp* moment)
     (and moment
@@ -117,7 +116,7 @@
                 dst?)))
 
 (define (update-tzdb-timezone! old-data timezone-path)
-  ;; TODO: Handle the case of one entry.
+  ;; TODO: Test that a single transition timezone will work.
   (let*-values (((header first transitions leap-seconds footer)
                  (read-tzif-simple timezone-path))
                 ((transitions)
@@ -128,32 +127,48 @@
                                        leap-seconds)))
                 ((offset-ranges)
                  (make-vector (+ 1 (vector-length transitions)))))
-#|
-    (write (vector-map tzif-transition->datum transitions))
-    (newline)
-|#
-    (vector-set! offset-ranges
-                 0
-                 (make-entry #f
-                             (tzif-transition-time first)
-                             (tzif-transition-offset first)
-                             (tzif-transition-dst? first)))
-    (let ((last (vector-ref transitions
-                            (- (vector-length transitions) 1))))
-      (vector-set! offset-ranges
-                   (- (vector-length offset-ranges) 1)
-                   (make-entry (tzif-transition-time last)
-                               #f
-                               (tzif-transition-offset last)
-                               (tzif-transition-dst? last))))
+    ;; How the offset ranges work:
+    ;; The first element of the offset ranges applies from all of time
+    ;; before it to its end moment. In almost all cases, this is the
+    ;; LMT of that timezone.
+    ;;
+    ;; The last element applies to all of time after its start moment,
+    ;; unless there is a TZ rule. Then the TZ rule will automatically
+    ;; calculate the transitions (using POSIX rules) for all of time.
+    ;;
+    ;; The first moment of an intermediate range is the last moment of
+    ;; the previous range, and the last moment of an intermediate range
+    ;; is the first moment of the next range. The timestamps correspond
+    ;; to the moments, but are in local UTC offsets.
+    (cond
+      ((zero? (vector-length transitions))
+       (vector-set! offset-ranges 0
+                    (make-entry #f #f
+                                (tzif-transition-offset first)
+                                (tzif-transition-dst? first))))
+      (else
+       (vector-set! offset-ranges 0
+                    (make-entry #f
+                                (tzif-transition-time
+                                 (vector-ref transitions 0))
+                                (tzif-transition-offset first)
+                                (tzif-transition-dst? first)))
+       (let ((last (vector-ref transitions
+                               (- (vector-length transitions) 1))))
+         (vector-set! offset-ranges
+                      (- (vector-length offset-ranges) 1)
+                      (make-entry (tzif-transition-time last)
+                                  #f
+                                  (tzif-transition-offset last)
+                                  (tzif-transition-dst? last))))))
     (do ((i 1 (+ i 1)))
-        ((= i (- (vector-length offset-ranges) 1)))
-      (let ((tzif-entry (vector-ref transitions (- i 1))))
+        ((= i (vector-length transitions)))
+      (let ((tzif-entry (vector-ref transitions (- i 1)))
+            (tzif-entry-next (vector-ref transitions i)))
         (vector-set! offset-ranges
                      i
-                     (make-entry (tzdb-entry-moment-end
-                                  (vector-ref offset-ranges (- i 1)))
-                                 (tzif-transition-time tzif-entry)
+                     (make-entry (tzif-transition-time tzif-entry)
+                                 (tzif-transition-time tzif-entry-next)
                                  (tzif-transition-offset tzif-entry)
                                  (tzif-transition-dst? tzif-entry)))))
     (set-tzdb-timezone-offset-ranges! old-data offset-ranges)

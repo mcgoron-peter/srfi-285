@@ -47,7 +47,7 @@
 (define (timestamp<entry? timestamp entry)
   (%timestamp<? timestamp (tzdb-entry-local-timestamp-start entry)))
 (define (timestamp>entry? timestamp entry)
-  (%timestamp<? (tzdb-entry-local-timestamp-start entry) timestamp))
+  (%timestamp<? (tzdb-entry-local-timestamp-end entry) timestamp))
 
 (define (timestamp-after-entries? timestamp entries)
   (let ((last (vector-ref entries (- (vector-length entries) 1))))
@@ -90,7 +90,7 @@
             ((timestamp<entry? timestamp entry)
              (loop l (- i 1)))
             ((timestamp>entry? timestamp entry)
-             (loop l (- i 1)))
+             (loop (+ i 1) r))
             (else
              (raise (condition (make-assertion-violation)
                                (make-who-condition 'timestamp-search/entries)
