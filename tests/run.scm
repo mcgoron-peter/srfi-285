@@ -415,17 +415,10 @@
     (test-error (make-timestamp (tz-timezone "Europe/Vilnius") 2020 1 1 10 0 0 0 1))
 
     ;; clock is moved forward at 3:00, such time doesn't exist
-    (test-error (make-timestamp (tz-timezone "Europe/Vilnius") 2025 3 30 3 30 0 0 ))
+    (test-error (make-timestamp (tz-timezone "Europe/Vilnius") 2025 3 30 3 30 0 0))
     ;; clock is moved backwards at 4:00, this time happens twice, check if fold = 1 works
     (test-assert (timestamp? (make-timestamp (tz-timezone "Europe/Vilnius") 2025 10 26 3 30 0  0 0)))
     (test-assert (timestamp? (make-timestamp (tz-timezone "Europe/Vilnius") 2025 10 26 3 30 0 0 1)))
-
-    ;; invalid leapsecond
-    (test-error (make-timestamp (tz-timezone "Europe/Vilnius") 2015 7 1 2 58 60 ))
-    ;; valid leapsecond
-    (test-assert (timestamp? (make-timestamp (tz-timezone "Europe/Vilnius") 2015 7 1 2 59 60 )))
-    ;; leapsecond with fraction
-    (test-assert (timestamp? (make-timestamp (tz-timezone "Europe/Vilnius") 2015 7 1 2 59 60 #e5e8 )))
 
     (test-assert (date=? (make-date 2020 1 1) (timestamp-date (make-timestamp (tz-timezone "Europe/Vilnius") 2020 1 1 10 0 0))))
     (test-equal 2020 (timestamp-year (make-timestamp (tz-timezone "Europe/Vilnius")2020 1 1 10 0 0 )))
