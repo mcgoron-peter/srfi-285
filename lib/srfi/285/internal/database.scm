@@ -98,9 +98,10 @@
   (define (posix-time->moment time)
     (cond
       ((not time) #f)
-      ((integer? time)
-       (utc-timestamp->moment (posix-time->utc-timestamp time)))
-      (else (assertion-violation 'make-entry "invalid time in entry" time))))
+      ((exact-integer? time) (make-moment* time 0))
+      (else (assertion-violation 'make-entry
+                                 "invalid time in entry"
+                                 time))))
   (define (moment->utc-timestamp* moment)
     (and moment
          (moment->utc-timestamp moment offset-timezone)))
