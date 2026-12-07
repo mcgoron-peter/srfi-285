@@ -43,7 +43,7 @@
                             (if (negative? hours)
                                 "+"
                                 "-")
-                            (number->string hours)))
+                            (number->string (abs hours))))
              (else #f))))
     (%utc-offset-timezone (normalize-time-to-hours delta) name)))
 
