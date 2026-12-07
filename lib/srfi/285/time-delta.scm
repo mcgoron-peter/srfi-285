@@ -43,16 +43,26 @@
            (values smaller greater)))))
 
 (define-checked (normalize-time-to-seconds (delta time-delta?))
-  (let-values (((nanoseconds seconds)
-                (roll-over-component (time-delta-nanoseconds delta)
-                                     (time-delta-seconds delta)
-                                     #e1e9)))
-    (time-delta+
-     (seconds-delta
-      (+ (* 60 60 (time-delta-hours delta))
-         (* 60 (time-delta-minutes delta))
-         seconds))
-     (nanoseconds-delta nanoseconds))))
+  (let*-values (((seconds) (+ (* 60 60 (time-delta-hours delta))
+                              (* 60 (time-delta-minutes delta))
+                              (time-delta-seconds delta)))
+                ((nanoseconds seconds)
+                 (roll-over-component (time-delta-nanoseconds delta)
+                                      seconds
+                                      #e1e9)))
+  (define (remake seconds nanoseconds)
+    (make-delta (time-delta-years delta)
+                (time-delta-months delta)
+                (time-delta-weeks delta)
+                (time-delta-days delta)
+                0
+                0
+                seconds
+                nanoseconds))
+  (cond
+    ((and (negative? seconds) (positive? nanoseconds))
+     (remake (+ seconds 1) (- nanoseconds #e1e9)))
+    (else (remake seconds nanoseconds)))))
 
 (define-checked (normalize-time-to-hours (delta time-delta?))
   (define (remake hours minutes seconds nanoseconds)
@@ -78,10 +88,8 @@
     (cond
       ((zero? seconds)
        (remake 0 0 0 nanoseconds))
-      ((and (positive? seconds) (negative? nanoseconds))
-       ;; Carry nanoseconds such that both are non-negative.
-       (remake* (- seconds 1) (+ nanoseconds #e1e9)))
       ((and (negative? seconds) (positive? nanoseconds))
+       ;; Roll over nanoseconds sucht that all fields are negative.
        (remake* (+ seconds 1) (- nanoseconds #e1e9)))
       (else (remake* seconds nanoseconds)))))
 

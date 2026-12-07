@@ -314,6 +314,99 @@
     (test-equal 31 (timestamp-second timestamp))
     (test-equal 0 (timestamp-nanosecond timestamp))))
 
+(test-group "Moment difference"
+  (let-syntax ((test-for-seconds
+                (syntax-rules ()
+                  ((_ delta seconds nanoseconds)
+                   (begin
+                     (test-equal 0 (time-delta-years delta))
+                     (test-equal 0 (time-delta-months delta))
+                     (test-equal 0 (time-delta-weeks delta))
+                     (test-equal 0 (time-delta-days delta))
+                     (test-equal 0 (time-delta-hours delta))
+                     (test-equal 0 (time-delta-minutes delta))
+                     (test-equal seconds (time-delta-seconds delta))
+                     (test-equal nanoseconds (time-delta-nanoseconds delta)))))))
+    (test-group "Moment difference, same moment"
+      (let* ((m (timestamp->moment (make-timestamp utc-timezone
+                                                    2026 01 01
+                                                    12 00 00)))
+             (delta (moment-difference m m)))
+        (test-for-seconds delta 0 0)))
+    (test-group "Moment difference, one second apart"
+      (let* ((ts (timestamp->moment (make-timestamp utc-timezone
+                                                    2026 01 01
+                                                    12 00 00)))
+             (ts2 (timestamp->moment (make-timestamp utc-timezone
+                                                     2026 01 01
+                                                     12 00 01)))
+             (delta (moment-difference ts2 ts)))
+        (test-for-seconds delta 1 0)))
+    (test-group "Moment difference, one minute apart"
+      (let* ((ts (timestamp->moment (make-timestamp utc-timezone
+                                                    2026 01 01
+                                                    12 00 00)))
+             (ts2 (timestamp->moment (make-timestamp utc-timezone
+                                                     2026 01 01
+                                                     12 01 00)))
+             (delta (moment-difference ts2 ts)))
+        (test-for-seconds delta 60 0)))
+    (test-group "Moment difference, one hour apart"
+      (let* ((ts (timestamp->moment (make-timestamp utc-timezone
+                                                    2026 01 01
+                                                    12 00 00)))
+             (ts2 (timestamp->moment (make-timestamp utc-timezone
+                                                     2026 01 01
+                                                     13 00 00)))
+             (delta (moment-difference ts2 ts)))
+        (test-for-seconds delta 3600 0)))
+    (test-group "Moment difference, one day apart"
+      (let* ((ts (timestamp->moment (make-timestamp utc-timezone
+                                                    2026 01 01
+                                                    12 00 00)))
+             (ts2 (timestamp->moment (make-timestamp utc-timezone
+                                                     2026 01 02
+                                                     12 00 00)))
+             (delta (moment-difference ts2 ts)))
+        (test-for-seconds delta 86400 0)))
+    (test-group "Moment difference, one day apart, negative"
+      (let* ((ts (timestamp->moment (make-timestamp utc-timezone
+                                                    2026 01 01
+                                                    12 00 00)))
+             (ts2 (timestamp->moment (make-timestamp utc-timezone
+                                                     2026 01 02
+                                                     12 00 00)))
+             (delta (moment-difference ts ts2)))
+        (test-for-seconds delta -86400 0)))
+    (test-group "Moment difference, one nanosecond apart"
+      (let* ((ts (timestamp->moment (make-timestamp utc-timezone
+                                                    2026 01 01
+                                                    12 00 00 0)))
+             (ts2 (timestamp->moment (make-timestamp utc-timezone
+                                                     2026 01 01
+                                                     12 00 00 1)))
+             (delta (moment-difference ts2 ts)))
+        (test-for-seconds delta 0 1)))
+    (test-group "Moment difference, one nanosecond apart, negative"
+      (let* ((ts (timestamp->moment (make-timestamp utc-timezone
+                                                    2026 01 01
+                                                    12 00 00 0)))
+             (ts2 (timestamp->moment (make-timestamp utc-timezone
+                                                     2026 01 01
+                                                     12 00 00 1)))
+             (delta (moment-difference ts ts2)))
+        (test-for-seconds delta 0 -1)))
+    (test-group "Moment difference, negative 1.5 seconds"
+      (let* ((ts (timestamp->moment (make-timestamp utc-timezone
+                                                    2026 01 01
+                                                    12 00 00 0)))
+             (ts2 (timestamp->moment (make-timestamp utc-timezone
+                                                     2026 01 01
+                                                     12 00 01 #e5e8)))
+             (delta (moment-difference ts ts2)))
+        (test-for-seconds delta -1 #e-5e8)))
+))
+
 (test-group "Timestamp constructors, getters"
     (test-assert (timestamp? (make-timestamp (tz-timezone "Europe/Vilnius") 2020 1 1 10 0 0)))
     (test-assert (timestamp? (make-timestamp (tz-timezone "Europe/Vilnius")2020 1 1 10 0 0 0 0)))

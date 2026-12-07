@@ -30,18 +30,13 @@
               (make-moment* seconds nanoseconds)))))))
 
 (define-checked (moment-difference (m1 moment?) (m2 moment?))
-  (let* ((m1-second (moment-second m1))
-         (m1-nanosecond (moment-nanosecond m1))
-         (m2-second (moment-second m2))
-         (m2-nanosecond (moment-nanosecond m2))
-         (nanoseconds (- m1-nanosecond m2-nanosecond)))
-    (let-values (((nanoseconds carry)
-                  (if (negative? nanoseconds)
-                      (values (+ nanoseconds #e1e9) 1)
-                      (values nanoseconds 0))))
-      (time-delta+
-       (time-delta-seconds (- m1-second m2-second carry))
-       (time-delta-nanoseconds nanoseconds)))))
+  (let ((m1-second (moment-second m1))
+        (m1-nanosecond (moment-nanosecond m1))
+        (m2-second (moment-second m2))
+        (m2-nanosecond (moment-nanosecond m2)))
+    (normalize-time-to-seconds
+     (time-delta+ (seconds-delta (- m1-second m2-second))
+                  (nanoseconds-delta (- m1-nanosecond m2-nanosecond))))))
 
 (define (make-transitive binary-predicate)
   (lambda (x y . rest)
