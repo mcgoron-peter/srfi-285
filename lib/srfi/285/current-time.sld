@@ -11,6 +11,6 @@
           current-system-timestamp)
   (begin
     (define (current-utc-timestamp)
-      (moment->timestamp (current-moment) (utc-timezone)))
+      (moment->timestamp (current-moment) utc-timezone))
     (define (current-system-timestamp)
       (moment->timestamp (current-moment) (system-timezone)))))

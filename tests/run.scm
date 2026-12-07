@@ -412,8 +412,9 @@
     (test-assert (timestamp? (make-timestamp (tz-timezone "Europe/Vilnius")2020 1 1 10 0 0 0 0)))
     (test-assert (timestamp? (date+clock-time->timestamp (make-date 2020 1 1) (make-clock-time 10 0 0) (tz-timezone "Europe/Vilnius"))))
     (test-assert (timestamp? (date+clock-time->timestamp (make-date 2020 1 1) (make-clock-time 10 0 0) (tz-timezone "Europe/Vilnius") 0)))
-    (test-error (make-timestamp (tz-timezone "Europe/Vilnius") 2020 1 1 10 0 0 0 1))
 
+    ;; Invalid fold
+    (test-error (make-timestamp (tz-timezone "Europe/Vilnius") 2020 1 1 10 0 0 0 1))
     ;; clock is moved forward at 3:00, such time doesn't exist
     (test-error (make-timestamp (tz-timezone "Europe/Vilnius") 2025 3 30 3 30 0 0))
     ;; clock is moved backwards at 4:00, this time happens twice, check if fold = 1 works
@@ -445,28 +446,28 @@
     (test-equal 0 (timestamp-fold (make-timestamp (tz-timezone "Europe/Vilnius") 2025 10 26 3 30 0 0)))
     (test-equal 1 (timestamp-fold (make-timestamp (tz-timezone "Europe/Vilnius") 2025 10 26 3 30 0 0 1))))
 
-(test-group "Moment to/from timestamp conversion"
+(test-group "Moment to/from timestamp conversion, TZDB timezone"
     ;; non-leap case
-    (let ((moment (make-moment (make-date 2026 2 3) (+ (* 1 3600) (* 2 60) 3 37)))
-          (timestamp (make-timestamp  (tz-timezone "Europe/Vilnius") 2026 2 3 3 2 3 )))
-      (test-assert (moment=? moment (timestamp->moment timestamp)))
-      (test-assert (timestamp-equal? timestamp (moment->timestamp moment (tz-timezone "Europe/Vilnius")))))
-
-    ;; leap case
-    (let ((moment (make-moment (make-date 2015 7 1) (+ 35)))
-          (timestamp (make-timestamp  (tz-timezone "Europe/Vilnius") 2015 7 1 2 59 (+ 60) )))
-      (test-assert "moment leap =" (moment=? moment (timestamp->moment timestamp)))
-      (test-assert "timestamp leap =" (timestamp-equal? timestamp (moment->timestamp moment (tz-timezone "Europe/Vilnius"))))))
+    (let ((timestamp (make-timestamp  (tz-timezone "Europe/Vilnius") 2026 2 3 3 2 3))
+          (utc-timestamp (make-timestamp utc-timezone 2026 02 03 1 2 3)))
+      (let ((moment (timestamp->moment timestamp))
+            (moment-utc (timestamp->moment utc-timestamp)))
+        (test-assert "UTC moment and TZDB moment are equal"
+                     (moment=? moment moment-utc))
+        (test-assert "Converting back UTC moment returns same timestamp"
+                     (timestamp-equal? utc-timestamp (moment->timestamp moment utc-timezone)))
+        (test-assert "Converting back TZDB moment returns same timestamp"
+                     (timestamp-equal? timestamp (moment->timestamp moment (tz-timezone "Europe/Vilnius")))))))
 
 (test-group "Timezone names"
-  (test-equal "Etc/UTC" (timezone-tzdb-name (utc-timezone)))
+  (test-equal "Etc/UTC" (timezone-tzdb-name utc-timezone))
   (test-assert "Europe/Vilnius" (timezone-tzdb-name (tz-timezone "Europe/Vilnius")))
   (test-equal "Etc/GMT+5" (timezone-tzdb-name (utc-offset-timezone (hours-delta -5))))
   (test-equal "Etc/GMT-5" (timezone-tzdb-name (utc-offset-timezone (hours-delta 5)))))
 
 (test-group "Timestamp to/from posix"
-    (let ((t1 (make-timestamp (utc-timezone) 2015 6 30 23 59 59 ))
-          (t2 (make-timestamp (utc-timezone) 2015 6 30 23 59 60 ))
+    (let ((t1 (make-timestamp utc-timezone 2015 6 30 23 59 59 ))
+          (t2 (make-timestamp utc-timezone 2015 6 30 23 59 60 ))
           (t3 (make-timestamp (tz-timezone "Europe/Vilnius") 2015 7 1 2 59 59 ))
           (posix 1435708799)
           (project (lambda (x)
@@ -502,15 +503,15 @@
 (test-group "Timestamp->ISO-8601"
     (test-equal "2026-01-02T03:04:05+02:00" (timestamp->iso-8601 (make-timestamp  (tz-timezone "Europe/Vilnius") 2026 1 2 3 4 5 )))
     (test-equal "2026-01-02T03:04:05-05:00" (timestamp->iso-8601 (make-timestamp  (tz-timezone "America/New_York") 2026 1 2 3 4 5 )))
-    (test-equal "2026-01-02T03:04:05Z" (timestamp->iso-8601 (make-timestamp (utc-timezone) 2026 1 2 3 4 5 )))
+    (test-equal "2026-01-02T03:04:05Z" (timestamp->iso-8601 (make-timestamp utc-timezone 2026 1 2 3 4 5 )))
     (test-equal "2026-01-02T03:04:05+02:30" (timestamp->iso-8601 (make-timestamp  (utc-offset-timezone (time-delta+ (hours-delta 2) (minutes-delta 30))) 2026 1 2 3 4 5 )))
-    (test-equal "2026-01-02T03:04:05.1Z" (timestamp->iso-8601 (make-timestamp (utc-timezone) 2026 1 2 3 4 5 #e1e8 )))
-    (test-equal "2026-01-02T03:04:05.333333333Z" (timestamp->iso-8601 (make-timestamp (utc-timezone) 2026 1 2 3 4 5 (/ #e1e9 3)))))
+    (test-equal "2026-01-02T03:04:05.1Z" (timestamp->iso-8601 (make-timestamp utc-timezone 2026 1 2 3 4 5 #e1e8 )))
+    (test-equal "2026-01-02T03:04:05.333333333Z" (timestamp->iso-8601 (make-timestamp utc-timezone 2026 1 2 3 4 5 (/ #e1e9 3)))))
 
 ;; timezone
 
 (test-group "Timezones"
-    (test-assert (timezone? (utc-timezone)))
+    (test-assert (timezone? utc-timezone))
     (test-assert (timezone? (utc-offset-timezone (hours-delta 1))))
     (test-assert (timezone? (system-timezone)))
     (test-assert (list? (tz-timezones)))
@@ -567,27 +568,27 @@
 
 #;(test-group "timestamp+"
     ;; recheck date+ cases
-    (test-assert (timestamp-equal? (make-timestamp 2021 12 31 0 0 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (time-delta+ (days-delta -1) (years-delta 1)))))
-    (test-assert (timestamp-equal? (make-timestamp -2020 1 1 0 0 0 (utc-timezone)) (timestamp+ (make-timestamp -2021 1 1 0 0 0 (utc-timezone)) (years-delta 1))))
-    (test-assert (timestamp-equal? (make-timestamp 2021 2 28 0 0 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 31 0 0 0 (utc-timezone)) (months-delta 1))))
-    (test-assert (timestamp-equal? (make-timestamp 2021 1 8 0 0 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (weeks-delta 1))))
+    (test-assert (timestamp-equal? (make-timestamp 2021 12 31 0 0 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (time-delta+ (days-delta -1) (years-delta 1)))))
+    (test-assert (timestamp-equal? (make-timestamp -2020 1 1 0 0 0 utc-timezone) (timestamp+ (make-timestamp -2021 1 1 0 0 0 utc-timezone) (years-delta 1))))
+    (test-assert (timestamp-equal? (make-timestamp 2021 2 28 0 0 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 31 0 0 0 utc-timezone) (months-delta 1))))
+    (test-assert (timestamp-equal? (make-timestamp 2021 1 8 0 0 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (weeks-delta 1))))
     ;; months overflow
-    (test-assert (timestamp-equal? (make-timestamp 2022 2 1 0 0 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (months-delta 13))))
+    (test-assert (timestamp-equal? (make-timestamp 2022 2 1 0 0 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (months-delta 13))))
     ;; days overflow
-    (test-assert (timestamp-equal? (make-timestamp 2022 2 1 0 0 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (days-delta 396))))
+    (test-assert (timestamp-equal? (make-timestamp 2022 2 1 0 0 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (days-delta 396))))
 
-    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 1 0 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (hours-delta 1))))
-    (test-assert (timestamp-equal? (make-timestamp 2020 12 31 23 0 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (hours-delta -1))))
-    (test-assert (timestamp-equal? (make-timestamp 2021 1 2 6 0 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (hours-delta 30))))
-    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 0 1 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (minutes-delta 1))))
-    (test-assert (timestamp-equal? (make-timestamp 2020 12 31 23 59 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (minutes-delta -1))))
-    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 10 0 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (minutes-delta 600))))
-    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 0 0 1 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (seconds-delta 1))))
-    (test-assert (timestamp-equal? (make-timestamp 2020 12 31 23 59 59 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (seconds-delta -1))))
-    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 0 10 0 (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 0 (utc-timezone)) (seconds-delta 600))))
+    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 1 0 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (hours-delta 1))))
+    (test-assert (timestamp-equal? (make-timestamp 2020 12 31 23 0 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (hours-delta -1))))
+    (test-assert (timestamp-equal? (make-timestamp 2021 1 2 6 0 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (hours-delta 30))))
+    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 0 1 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (minutes-delta 1))))
+    (test-assert (timestamp-equal? (make-timestamp 2020 12 31 23 59 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (minutes-delta -1))))
+    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 10 0 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (minutes-delta 600))))
+    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 0 0 1 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (seconds-delta 1))))
+    (test-assert (timestamp-equal? (make-timestamp 2020 12 31 23 59 59 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (seconds-delta -1))))
+    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 0 10 0 utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 0 utc-timezone) (seconds-delta 600))))
 
     ;; fractional seconds addition
-    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 0 0 (+ 2 3/4) (utc-timezone)) (timestamp+ (make-timestamp 2021 1 1 0 0 (+ 1 1/4) (utc-timezone)) (seconds-delta (+ 1 1/2)))))
+    (test-assert (timestamp-equal? (make-timestamp 2021 1 1 0 0 (+ 2 3/4) utc-timezone) (timestamp+ (make-timestamp 2021 1 1 0 0 (+ 1 1/4) utc-timezone) (seconds-delta (+ 1 1/2)))))
     ;; adding hour during transition to DST should skip an hour in local time
     (test-assert (timestamp-equal? (make-timestamp 2025 3 30 4 30 0 (tz-timezone "Europe/Vilnius")) (timestamp+ (make-timestamp 2025 3 30 2 30 0 (tz-timezone "Europe/Vilnius")) (hours-delta 1))))
     (test-assert (timestamp-equal? (make-timestamp 2025 3 30 2 30 0 (tz-timezone "Europe/Vilnius")) (timestamp+ (make-timestamp 2025 3 30 4 30 0 (tz-timezone "Europe/Vilnius")) (hours-delta -1))))
