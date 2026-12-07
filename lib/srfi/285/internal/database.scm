@@ -21,9 +21,9 @@
                                  (hours-delta utc-offset-hour))))
                   (hash-table-set! table
                                    (utc-offset-timezone-name timezone)
-                                   (hours-delta utc-offset-hour))))
-              '(1 10 11 12 2 3 4 5 6 7 8 9
-                -1 -10 -11 -12 -13 -14 -2 -3 -4 -5 -6 -7 -8 -9))
+                                   timezone)))
+              '(1 10 11 12 13 14 2 3 4 5 6 7 8 9
+                -1 -10 -11 -12 -2 -3 -4 -5 -6 -7 -8 -9))
     table))
 
 (define system-timezone-variable #f)
@@ -163,7 +163,7 @@
                                   (tzif-transition-offset last)
                                   (tzif-transition-dst? last))))))
     (do ((i 1 (+ i 1)))
-        ((= i (vector-length transitions)))
+        ((>= i (vector-length transitions)))
       (let ((tzif-entry (vector-ref transitions (- i 1)))
             (tzif-entry-next (vector-ref transitions i)))
         (vector-set! offset-ranges
