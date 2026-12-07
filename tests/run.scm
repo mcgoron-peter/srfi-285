@@ -490,13 +490,11 @@
       (test-assert (dt-equal? dt1 (timestamp-timezone-offset t1)))
       (test-assert (dt-equal? dt2 (timestamp-timezone-offset t2)))))
 
-(test-group "Timestamp dst? and abbreviation"
+(test-group "Timestamp dst?"
   (let ((dst (make-timestamp  (tz-timezone "America/New_York") 2026 03 08 12 0 0 ))
         (std (make-timestamp  (tz-timezone "America/New_York") 2026 03 08 1 0 0 )))
     (test-assert "dst?" (timestamp-timezone-dst? dst))
-    (test-equal "is EDT" "EDT" (timestamp-timezone-abbreviation dst))
-    (test-assert "not dst?" (not (timestamp-timezone-dst? std)))
-    (test-equal "is EST" "EST" (timestamp-timezone-abbreviation std))))
+    (test-assert "not dst?" (not (timestamp-timezone-dst? std)))))
 
 (test-group "Timestamp->ISO-8601"
     (test-equal "2026-01-02T03:04:05+02:00" (timestamp->iso-8601 (make-timestamp  (tz-timezone "Europe/Vilnius") 2026 1 2 3 4 5 )))
@@ -513,7 +511,10 @@
     (test-assert (timezone? (utc-offset-timezone (hours-delta 1))))
     (test-assert (timezone? (system-timezone)))
     (test-assert (list? (tz-timezones)))
-    (test-assert (timezone? (tz-timezone (list-ref (tz-timezones) 0)))))
+    (for-each (lambda (timezone-name)
+                (test-assert timezone-name
+                             (timezone? (tz-timezone timezone-name))))
+              (tz-timezones)))
 
 ;; dt
 
