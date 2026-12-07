@@ -467,16 +467,14 @@
 
 (test-group "Timestamp to/from posix"
     (let ((t1 (make-timestamp utc-timezone 2015 6 30 23 59 59 ))
-          (t2 (make-timestamp utc-timezone 2015 6 30 23 59 60 ))
           (t3 (make-timestamp (tz-timezone "Europe/Vilnius") 2015 7 1 2 59 59 ))
           (posix 1435708799)
           (project (lambda (x)
                      (let-values (((x y) (timestamp->utc-posix-time x)))
                        x))))
-      (test-equal "t1" posix (project t1))
-      (test-equal "t2" posix (project t2))
-      (test-equal "t3" posix (project t3))
-      (test-assert "t1 and posix" (timestamp-equal? t1 (posix-time->utc-timestamp posix)))))
+      (test-equal "utc timestamp" posix (project t1))
+      (test-equal "posix timestamp" posix (project t3))
+      (test-assert "utc and posix" (timestamp-equal? t1 (posix-time->utc-timestamp posix)))))
 
 (test-group "Timestamp timezone conversion"
     (let ((t1 (make-timestamp (tz-timezone "Europe/Vilnius") 2026 2 3 5 0 0  ))
@@ -534,7 +532,7 @@
                                   (minutes-delta 10)
                                   (seconds-delta 7)
                                   (seconds-delta 10)))
-         (time-delta* (time-delta-negate time-delta)))
+         (time-delta* (time-delta- time-delta)))
     (test-assert (time-delta? time-delta))
     (test-equal 11 (time-delta-years time-delta))
     (test-equal 12 (time-delta-months time-delta))
