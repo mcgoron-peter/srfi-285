@@ -54,10 +54,12 @@
 ;;;;;;;;;
 
 (define (read-bytevector* filename blame number port)
-  (let ((bv (read-bytevector number port)))
-    (unless (= (bytevector-length bv) number)
-      (error "truncated trying to read" filename blame number port))
-    bv))
+  (if (zero? number)
+      #u8()
+      (let ((bv (read-bytevector number port)))
+        (unless (= (bytevector-length bv) number)
+          (error "truncated trying to read" filename blame number port))
+        bv)))
 
 (define (read-u32 filename blame port)
   (let ((bv (read-bytevector* filename blame 4 port)))
