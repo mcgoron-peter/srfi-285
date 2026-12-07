@@ -84,7 +84,9 @@
          (define-values (previous entry)
            (entries-for-moment moment timezone))
          (define ts
-           (moment->utc-timestamp moment (tzdb-entry-offset entry)))
+           (moment->utc-timestamp moment
+                                  (utc-offset-timezone
+                                   (tzdb-entry-offset entry))))
          (define (finish fold)
            (make-timestamp* (timestamp-date ts)
                             (timestamp-clock-time ts)
