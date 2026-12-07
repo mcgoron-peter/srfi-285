@@ -116,7 +116,7 @@
                                     (* 60 m)
                                     s
                                     (time-delta-seconds offset))
-                                 0)))
+                                 ns)))
       (moment-add-seconds moment 0 (time-delta-nanoseconds offset)))))
 
 (define-case-checked posix-time->utc-timestamp
