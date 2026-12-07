@@ -38,6 +38,7 @@
           timestamp-date
           timestamp-ymd
           timestamp-year timestamp-month timestamp-day
+          timestamp-clock-time
           timestamp-hour timestamp-minute timestamp-second
           timestamp-clock-values
           timestamp-nanosecond
