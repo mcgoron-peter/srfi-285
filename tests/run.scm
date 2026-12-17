@@ -751,6 +751,13 @@
                    day))))
 
 (test-group "date-difference"
+  (let* ((start (make-date 2024 2 29))
+         (target (make-date 2025 03 28))
+         (delta (date-difference target start))
+         (new-date (date+ start delta)))
+    ;; Thanks to Julián Herrera
+    (newline)
+    (test-assert "Leap day test" (date=? new-date target)))
   (do ((i 0 (+ i 1)))
       ((= i 100))
     (let* ((day1 (random-day))
@@ -766,7 +773,7 @@
         (display "delta: ")
         (write-delta delta)
         (newline))
-      (test-assert (date=? day1 (date+ day2 delta)))
+      (test-assert "round-trips" (date=? day1 (date+ day2 delta)))
       (cond
         ((date=? day1 day2)
          (test-assert (dt-equal? (years-delta 0) delta)))
