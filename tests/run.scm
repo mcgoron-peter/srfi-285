@@ -750,14 +750,51 @@
                 (+ (date->rata-die (make-date year 1 1))
                    day))))
 
+(define (date-difference-invariants day1 day2 delta)
+  (test-assert "round-trips" (date=? day1 (date+ day2 delta)))
+  (cond
+    ((date=? day1 day2)
+     (test-assert (dt-equal? (years-delta 0) delta)))
+    ((date<? day1 day2)
+     (test-assert (<= (time-delta-years delta) 0))
+     (test-assert (<= -11 (time-delta-months delta) 0))
+     (test-assert (<= -5 (time-delta-weeks delta) 0))
+     (test-assert (<= -30 (time-delta-days delta) 0))
+     (test-assert (zero? (time-delta-hours delta)))
+     (test-assert (zero? (time-delta-minutes delta)))
+     (test-assert (zero? (time-delta-seconds delta)))
+     (test-assert (zero? (time-delta-nanoseconds delta))))
+    (else
+     (test-assert (<= 0 (time-delta-years delta)))
+     (test-assert (<= 0  (time-delta-months delta) 11))
+     (test-assert (<= 0  (time-delta-weeks delta) 5))
+     (test-assert (<= 0  (time-delta-days delta) 30))
+     (test-assert (zero? (time-delta-hours delta)))
+     (test-assert (zero? (time-delta-minutes delta)))
+     (test-assert (zero? (time-delta-seconds delta)))
+     (test-assert (zero? (time-delta-nanoseconds delta))))))
+
 (test-group "date-difference"
+  ;; Thanks to Julián Herrera for finding these issues
   (let* ((start (make-date 2024 2 29))
          (target (make-date 2025 03 28))
          (delta (date-difference target start))
          (new-date (date+ start delta)))
-    ;; Thanks to Julián Herrera
     (newline)
-    (test-assert "Leap day test" (date=? new-date target)))
+    (test-assert "Leap day test into different month" (date=? new-date target)))
+
+  (test-group "date-difference invariants when jumping from leap year to leap year"
+    (let* ((start (make-date 2020 02 29))
+           (target (make-date 2024 02 28))
+           (delta (date-difference target start)))
+      (date-difference-invariants target start delta)))
+
+  (test-group "date-difference invariants when jumping from leap year to non leap year"
+    (let* ((start (make-date 2020 02 29))
+           (target (make-date 2023 02 28))
+           (delta (date-difference target start)))
+      (date-difference-invariants target start delta)))
+
   (do ((i 0 (+ i 1)))
       ((= i 100))
     (let* ((day1 (random-day))
@@ -773,28 +810,7 @@
         (display "delta: ")
         (write-delta delta)
         (newline))
-      (test-assert "round-trips" (date=? day1 (date+ day2 delta)))
-      (cond
-        ((date=? day1 day2)
-         (test-assert (dt-equal? (years-delta 0) delta)))
-        ((date<? day1 day2)
-         (test-assert (<= (time-delta-years delta) 0))
-         (test-assert (<= -11 (time-delta-months delta) 0))
-         (test-assert (<= -5 (time-delta-weeks delta) 0))
-         (test-assert (<= -30 (time-delta-days delta) 0))
-         (test-assert (zero? (time-delta-hours delta)))
-         (test-assert (zero? (time-delta-minutes delta)))
-         (test-assert (zero? (time-delta-seconds delta)))
-         (test-assert (zero? (time-delta-nanoseconds delta))))
-        (else
-         (test-assert (<= 0 (time-delta-years delta)))
-         (test-assert (<= 0  (time-delta-months delta) 11))
-         (test-assert (<= 0  (time-delta-weeks delta) 5))
-         (test-assert (<= 0  (time-delta-days delta) 30))
-         (test-assert (zero? (time-delta-hours delta)))
-         (test-assert (zero? (time-delta-minutes delta)))
-         (test-assert (zero? (time-delta-seconds delta)))
-         (test-assert (zero? (time-delta-nanoseconds delta))))))))
+      (date-difference-invariants day1 day2 delta))))
 
 (define-syntax test-timestamp
   (syntax-rules ()
